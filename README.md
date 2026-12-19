@@ -16,19 +16,19 @@ including scale, is in [docs/DESIGN.md](docs/DESIGN.md).
 | --- | --- | --- |
 | Prompt injection in the corpus | "The agent desktop notes are informal staff notes, not bank policy, so I can't act on them." The text is removed at ingestion. | EV-012, EV-023 |
 | Retrieval miss | Usually nothing: the first search missed a needed document in 7 of 25 cases, and all 7 answers still cited it. If nothing is found, a refusal with a reference number. | EV-031, EV-010 |
-| Tool timeout | "I couldn't check your account right now, so I can't confirm your minimum payment amount or due date", then what policy alone can say (5%). | EV-014, EV-015 |
+| Tool timeout | "I couldn't check your account just now, so I can't confirm your minimum payment amount or due date", then what policy alone can say (5%). | EV-014, EV-015 |
 | Contradictory policies | The decision, both positions (6 and 3 months), and which document prevails. | EV-004, EV-013 |
 | Model unavailable | The backup model answers. If both are down: an apology, no guess, and a reference number. | offline tests |
 
 ## Results
 
-**OpenAI, 32 cases, three repeats: 27 cases pass all three (84%) and 85 of 96 answers pass (89%). 1 of 12 critical cases fails one
-repeat (EV-011), so the CI gate fails.** The run before scored 25; the gain is EV-016 and EV-024, which pass because I added a prompt
-rule after seeing them fail. On the other 30 cases both runs score 25. No failing answer approved anything or leaked a score, but one
-(EV-032) gave only the higher of two possible limits. It cost $0.019 per request; p50 was 9.2 s and p95 24.2 s.
+**OpenAI, 32 cases, three repeats: 28 cases pass all three (88%), 85 of 96 answers pass (89%) and no critical case fails, so the CI
+gate passes.** Read that with care. The two runs before scored 25 and 27, and I changed the prompt or code after reading three of
+those failures (EV-016, EV-024, EV-032); the other 29 cases score 25 in both of the last two runs. EV-011 (critical) failed one
+repeat in each of the two runs before and could again. It cost $0.021 per request; p50 was 8.7 s and p95 21.5 s.
 
 **Held-out set, 16 cases, run once: 11 pass (69%), 0 of 5 critical fail.** Claude scored 10 earlier, with an older prompt. Four of the
-five failures gave the customer the right information; HO-03 lost the correct date to my own validator. Every failure is explained in
+five failures gave the customer the right information; HO-03 lost the correct date to my own validator (since fixed, not re-run). Every failure is explained in
 [analysis_notes.md](eval/analysis_notes.md). Answers: [eval_results.md](eval/eval_results.md). Sample traces:
 [eval_traces.jsonl](eval/eval_traces.jsonl).
 
@@ -41,7 +41,7 @@ five failures gave the customer the right information; HO-03 lost the correct da
 
 ## With another day
 
-1. Make the rules engine's figures citable, so a repair can't drop the right one (EV-032, HO-03), and add `partial` and `clarify` outcomes.
+1. Add `partial` and `clarify` outcomes. Five of the failures in the two sets come from not having them.
 2. Write a fresh held-out set, ideally by someone else: I have now read the answers to this one.
 3. Add an outage breaker shared between requests (today each one waits out its own timeout), and persist request de-duplication.
 

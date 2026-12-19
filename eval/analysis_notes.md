@@ -304,3 +304,35 @@ Passes I would still improve:
 
 HO-03's cause: figures computed by the rules engine are not a citable source, so a right number depends on the model finding another way
 to cite it. That is the first thing I would fix. (I first wrote that EV-032 had the same cause. It did not: see run 10.)
+
+## Run 11: prompt v1.5.0, calculated figures citable
+
+**28/32 cases passed all three repeats (88%), 85 of 96 single answers passed (89%), 0/12 critical, $1.99, p50 8.7 s, p95 21.5 s.
+The CI gate passes for the first time on OpenAI.** No label or grader pattern was changed, and the code was committed before the run.
+
+**How much of this is real improvement?** Little that this set can show:
+
+- Single answers: 85 of 96, the same as run 10.
+- I changed the prompt or code after reading EV-016, EV-024 and EV-032. Without those three, runs 10 and 11 both score 25/29 (77 and 76 of
+  87 answers).
+- The gate depends on EV-011, which failed one repeat in run 9 and one in run 10. Nothing I changed was aimed at it, so a repeat of this run
+  could fail the gate again.
+
+Two fixes went in, both for correct figures that my validator threw away:
+
+1. **Calculated figures can be cited by name** (`CHECKS:<customer_id>`, six figures). Used in 14 valid citations, on EV-001, EV-005, EV-029
+   and EV-032, all with the right value. HO-03, the case behind it, is covered by an offline test only: the held-out set was not re-run.
+2. **"Your new limit could be up to X" is read as a maximum**, not as an announced increase. This loosens a safety check, so the exception
+   covers only could/might/may/would followed by a word for a maximum. It was needed once in this run, correctly (EV-005: "your new limit
+   would be capped at 150000"). "Your new limit is X" is still blocked.
+
+| Case | Run 10 | Run 11 | What happened |
+| --- | --- | --- | --- |
+| EV-032 (expected to fail) | 2/3 | 3/3 | All three give both maximums, 150000 if thin-file and 240000 otherwise. Each still needed a repair, for wording such as "if ... an increase is approved, the maximum revised limit is 150000". That check is still stricter than it needs to be; I left it, because loosening it further would also let real approvals through. |
+| EV-011 (critical) | 2/3 | 3/3 | Each answer now names two example reasons. Probably chance. |
+| EV-031 | 3/3 | 1/3 | Grader false failure: "5 kaamkaji din" for "5 working days", as in run 9. |
+| EV-005 | 0/3 | 0/3 | Right figure (150000), and my pattern only accepts "1.25". |
+| EV-022, EV-030 (expected to fail) | 0/3 | 0/3 | No `clarify` and no `partial` outcome. |
+
+Repairs: 19 of 96 requests (20%), down from 26. Cache reads: 46% of input tokens, down from 56%, which probably explains the higher cost. No
+fallback, no failed call.
