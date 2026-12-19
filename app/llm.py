@@ -7,10 +7,11 @@ the only place that knows the provider: it translates that history to Responses 
 
 Fallback layers:
   1. Availability (this module): if a model is unavailable (connection error, timeout, 429 after retries, 5xx,
-     model not found), the same request is sent to the next model in the chain. Other 4xx errors are *not*
-     retried on another model: they are our bugs, or a bad key.
+     model not found or not allowed), the same request is sent to the next model in the chain. One model gets at most
+     LLM_TIMEOUT_S per call, SDK retries included, so a hung primary leaves time for the fallback.
   2. Refusal: if a model refuses, the request is tried once on the next model.
-If every model fails, LLMUnavailable is raised and the agent returns a designed safe response.
+Any other 4xx (a rejected key, a malformed request) is our mistake: another model would fail the same way, so none is tried.
+If no model answers, LLMUnavailable is raised, with the reason per model, and the agent returns a designed safe response.
 
 OpenAI specifics handled here:
   * The API is asked not to store responses (`store=False`), so the model's reasoning comes back encrypted
@@ -48,8 +49,9 @@ class LLMUnavailable(Exception):
         self.attempts = attempts
 
 
-class SimulatedOutage(Exception):
-    """Raised instead of calling the API when a chaos-drill flag marks a model as down."""
+class ModelSkipped(Exception):
+    """Raised instead of calling the API when a model is marked down: by a chaos drill, or after it timed out earlier in
+    this request."""
 
 
 class MissingAPIKey(Exception):
@@ -193,22 +195,22 @@ class LLMClient:
                                          "strict": True}}
         return kwargs
 
+    async def _send(self, request: dict) -> Any:
+        """One call. The time limit covers the SDK's own retries (it retries timeouts too), but not the wait for a slot."""
+        async with self._sem:
+            return await asyncio.wait_for(self.client.responses.create(**request), self.settings.llm_timeout_s)
+
     async def _call(self, model: str, items: list[dict], instructions: str, tools: list[dict],
                     output_schema: dict) -> tuple[Any, bool]:
         with_schema = self._schema_with_tools.get(model, True)
         try:
-            async with self._sem:
-                resp = await self.client.responses.create(
-                    **self._request(model, items, instructions, tools, output_schema, with_schema))
-            return resp, with_schema
+            return await self._send(self._request(model, items, instructions, tools, output_schema, with_schema)), with_schema
         except openai.BadRequestError:
             if not (with_schema and tools):
                 raise
         # the model may reject structured output combined with function tools: ask for JSON in the instructions.
         # Only remembered once that retry succeeds, so a 400 with another cause is not misread.
-        async with self._sem:
-            resp = await self.client.responses.create(
-                **self._request(model, items, instructions, tools, output_schema, False))
+        resp = await self._send(self._request(model, items, instructions, tools, output_schema, False))
         self._schema_with_tools[model] = False
         return resp, False
 
@@ -221,37 +223,41 @@ class LLMClient:
         for idx, model in enumerate(self.models):
             t0 = time.perf_counter()
             last = idx == len(self.models) - 1
+
+            def failed(error: str, **extra: Any) -> None:
+                attempts.append({"model": model, "error": error,
+                                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1), **extra})
+
             try:
                 if model in down_models:
-                    raise SimulatedOutage(f"{model} marked unavailable by chaos drill")
+                    raise ModelSkipped(f"{model} is marked down for this request (chaos drill or an earlier timeout)")
                 resp, with_schema = await self._call(model, to_openai_input(messages, model), instructions, tools,
                                                      output_schema)
             except MissingAPIKey as exc:
-                attempts.append({"model": model, "error": str(exc),
-                                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
+                failed(str(exc))
                 raise LLMUnavailable(attempts) from exc
-            except (SimulatedOutage, openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError,
-                    openai.NotFoundError) as exc:
-                attempts.append({"model": model, "error": f"{type(exc).__name__}: {str(exc)[:200]}",
-                                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
+            except (TimeoutError, openai.APITimeoutError):
+                failed(f"timed out after {self.settings.llm_timeout_s:g}s", timed_out=True)
+                continue
+            except openai.AuthenticationError as exc:
+                failed("AuthenticationError: OpenAI rejected the API key")   # its message repeats part of the key
+                raise LLMUnavailable(attempts) from exc
+            except (ModelSkipped, openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError,
+                    openai.NotFoundError, openai.PermissionDeniedError) as exc:
+                failed(f"{type(exc).__name__}: {str(exc)[:200]}")
                 continue
             except openai.APIStatusError as exc:
+                failed(f"{type(exc).__name__}: HTTP {exc.status_code}: {str(exc)[:200]}")
                 if exc.status_code < 500:
-                    raise
-                attempts.append({"model": model, "error": f"HTTP {exc.status_code}",
-                                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
+                    raise LLMUnavailable(attempts) from exc
                 continue
             latency = (time.perf_counter() - t0) * 1000
             if resp.status == "failed":   # the model failed while answering: same as unavailable
-                err = resp.error
-                attempts.append({"model": model, "error": f"response failed: {_get(err, 'code')}: "
-                                                          f"{str(_get(err, 'message', ''))[:200]}",
-                                 "latency_ms": round(latency, 1)})
+                failed(f"response failed: {_get(resp.error, 'code')}: {str(_get(resp.error, 'message', ''))[:200]}")
                 continue
             turn = self._turn(resp, model, idx, latency, attempts, with_schema)
             if turn.stop_reason == "refusal" and self.settings.refusal_fallback and not last:
-                attempts.append({"model": model, "error": "refusal: the model declined to answer",
-                                 "latency_ms": round(latency, 1), "cost_usd": round(turn.cost_usd, 6)})
+                failed("refusal: the model declined to answer", cost_usd=round(turn.cost_usd, 6))
                 refused_cost += turn.cost_usd
                 continue
             turn.cost_usd += refused_cost

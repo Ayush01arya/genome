@@ -275,9 +275,10 @@ OTHER_CARD_RE = re.compile(r"\b(?:signature|platinum|premium|classic|gold|infini
 VULNERABLE_MENTION_RE = re.compile(r"\bvulnerab", re.I)
 YOUR_SCORE_RE = re.compile(r"\byour\s+(?:\w+\s+){0,2}?(?:score|rating)\b", re.I)
 # Whether the score clears the cut-off is as internal as the score (the model sees that outcome in the account checks).
-SCORE_QUESTION_RE = re.compile(r"\b(?:score|rating|620|cut-?off|threshold)\b", re.I)
+# Any figure in the score range counts, not only today's cut-off in POL-CRD-001.
+SCORE_QUESTION_RE = re.compile(r"\b(?:score|rating|cut-?off|threshold)\b|(?<![\d,.])[6-8]\d\d(?![\d,.]*\d)", re.I)
 THRESHOLD_OUTCOME_RE = re.compile(r"\b(?:above|below|over|under|meets?|met|exceeds?|clears?|pass(?:es|ed)?|short\s+of|beyond)\s+"
-                                  r"(?:\w+\s+){0,3}?(?:620|threshold|cut-?off|minimum)\b", re.I)
+                                  r"(?:\w+\s+){0,3}?(?:[6-8]\d\d(?![\d,.]*\d)|(?:threshold|cut-?off|minimum)\b)", re.I)
 # A flag ON THE CUSTOMER or their account. "I've flagged your request as urgent", "thanks for flagging this", "you can flag a
 # transaction" and "a red flag" are not about the customer.
 FLAG_MENTION_RE = re.compile(
@@ -339,7 +340,7 @@ def guard_profile_from_account(account: dict | None, checks: dict | None = None,
     if checks:
         li = checks["limit_increase"]
         codes = {m["reason_code"] for m in li["mandatory_declines"] if m["reason_code"]}
-        if li["thin_file"]["internal_history_under_6_months"]:
+        if li["thin_file"]["internal_history_below_minimum"]:
             codes.add("AA03")
         profile.update(mandatory_decline_applies=li["mandatory_decline_applies"], allowed_reason_codes=sorted(codes))
     return profile
@@ -422,8 +423,9 @@ HANDOFF_FUTURE_RE = re.compile(
     r"update\s+you|look\s+into|be\s+(?:reviewing|looking\s+(?:at|into))|review\s+(?:your|it|this))\b"
     r"|\byou(?:'ll|\s+will)\s+(?:\w+\s+)?hear\s+(?:back\s+)?from\b|\bexpect\s+(?:a|an)\s+(?:call|email|message|update)\b"
     r"|\b(?:team|ops|officer|colleague)\s+(?:is|are)\s+(?:now\s+)?(?:looking|working)\s+(?:at|on|into)\b", re.I)
-# Policy commitments that need no service request: dispute updates every 15 days, the written decline reason in 7 days.
-STANDING_COMMITMENT_RE = re.compile(r"\bevery\s+\d+\s+days\b|\b7\s+(?:calendar\s+)?days\b|\bwritten\s+reason\b", re.I)
+# Policy commitments that need no service request: dispute updates every N days, the written decline reason in N days.
+STANDING_COMMITMENT_RE = re.compile(r"\bevery\s+\d+\s+days\b|\b7\s+(?:calendar\s+)?days\b|\bwritten\s+reason\b"
+                                    r"|\breason\b[^.!?\n]{0,60}?\bwithin\s+\d+\s+(?:calendar\s+)?days\b", re.I)
 QUEUE_NAMES = {
     "CREDIT_OPS": r"credit\s+(?:team|operations|ops|officer)|limits?\s+team|CREDIT_OPS", "DISPUTES": r"disputes?\s+team",
     "CARDS_URGENT": r"cards?\s+team|CARDS_URGENT", "PAYMENTS": r"payments?\s+team", "COMPLAINTS": r"complaints?\s+team"}

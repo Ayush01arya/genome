@@ -33,10 +33,17 @@ import app.main as main_mod  # noqa: E402
 from app.config import ACCOUNTS_PATH, CORPUS_DIR, estimate_cost_usd, load_settings  # noqa: E402
 from app.corpus import Corpus  # noqa: E402
 from app.llm import LLMTurn, LLMUnavailable  # noqa: E402
+from app.policy_checks import compute_checks as _compute_checks  # noqa: E402
 from app.retrieval import HashingEmbedder, HybridRetriever  # noqa: E402
 from app.schemas import AgentResponse, LLMOutput, SimulateOptions  # noqa: E402
 
 FAKE_MODELS = ("fake-primary", "fake-fallback")
+SHIPPED_RULES = Corpus(CORPUS_DIR).rules
+
+
+def compute_checks(acct: dict, as_of) -> dict:
+    """The rules engine with the figures of the policy documents in data/ (the app must always pass its corpus's rules)."""
+    return _compute_checks(acct, as_of, SHIPPED_RULES)
 
 
 class ScriptExhausted(RuntimeError):
@@ -128,7 +135,7 @@ class FakeLLM:
         attempts: list[dict] = []
         for idx, model in enumerate(self.models):
             if model in down:
-                attempts.append({"model": model, "error": f"SimulatedOutage: {model} marked unavailable",
+                attempts.append({"model": model, "error": f"ModelSkipped: {model} marked down",
                                  "latency_ms": 0.0})
                 continue
             if not self.script:

@@ -15,7 +15,7 @@ import pytest
 
 from app.facts import scan
 from app.guards import guard_profile_from_account, handoff_problems, plain, text_guard_violations
-from app.policy_checks import compute_checks
+from conftest import compute_checks
 from app.schemas import LLMOutput
 from app.validator import normalize_markers, validate_output
 from conftest import S, ask, cite, claim, llm_output, require

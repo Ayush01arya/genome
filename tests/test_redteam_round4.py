@@ -12,7 +12,7 @@ from datetime import date
 import pytest
 
 from app.guards import MARKER_GROUP_RE, guard_profile_from_account, handoff_problems, is_increase_request, text_guard_violations
-from app.policy_checks import compute_checks
+from conftest import compute_checks
 from app.schemas import LLMOutput
 from app.validator import validate_output
 from conftest import S, ask, cite, claim, llm_output

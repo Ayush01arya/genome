@@ -78,7 +78,7 @@ CITATION_HIDDEN_FIELDS = {"vulnerable_flag"}   # read by code and the model (POL
 
 
 # ------------------------------------------------------------------ evidence
-CAP_FIELDS = ("standard_max_limit_2x", "max_limit_if_thin_file")
+CAP_FIELDS = ("standard_max_limit", "max_limit_if_thin_file")
 # A computed cap is a maximum the customer could be considered for, never their limit. It must be stated with words that
 # make it a maximum or a calculation, and without words that make it the limit now ("your limit will be 2,40,000 from
 # Monday, the maximum we allow" is an approval with a cap word in it).
@@ -102,7 +102,7 @@ def cap_figures(checks: dict | None) -> set[float]:
     if not checks:
         return set()
     li = checks["limit_increase"]
-    return set(facts_in_value([li.get("standard_max_limit_2x"), li["thin_file"].get("max_limit_if_thin_file")]).nums)
+    return set(facts_in_value([li.get("standard_max_limit"), li["thin_file"].get("max_limit_if_thin_file")]).nums)
 
 
 def _states_limit(text: str) -> bool:
@@ -135,11 +135,11 @@ def check_facts_by_policy(checks: dict | None, caps: bool = True) -> dict[str, F
     if checks:
         if not caps:
             checks = json.loads(json.dumps(checks))
-            checks["limit_increase"]["standard_max_limit_2x"] = None
+            checks["limit_increase"]["standard_max_limit"] = None
             checks["limit_increase"]["thin_file"]["max_limit_if_thin_file"] = None
         walk(checks)
         if caps:
-            out.setdefault("POL-CRD-001", Facts()).add(facts_in_value(checks["limit_increase"]["standard_max_limit_2x"]))
+            out.setdefault("POL-CRD-001", Facts()).add(facts_in_value(checks["limit_increase"]["standard_max_limit"]))
         # a cap multiplier read as a percentage: 1.25x is "at most 25% more" or "125% of the current limit"
         m = checks["limit_increase"]["thin_file"].get("cap_multiplier")
         if m:

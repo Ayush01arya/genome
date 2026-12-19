@@ -29,6 +29,7 @@ log = logging.getLogger("genome.api")
 def build_agent(settings: Settings | None = None, llm: LLMClient | None = None) -> Agent:
     settings = settings or load_settings()
     corpus = Corpus(CORPUS_DIR)
+    corpus.require_rules()
     retriever = HybridRetriever(corpus.chunks, build_embedder(settings.embedding_backend, settings.embedding_model, CACHE_DIR),
                                 rrf_k=settings.rrf_k, cache_dir=CACHE_DIR)
     accounts = AccountService(ACCOUNTS_PATH, latency_s=settings.tool_latency_s, failure_rate=settings.tool_failure_rate,

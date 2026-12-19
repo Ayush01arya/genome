@@ -3,6 +3,11 @@
 Every request trace records `prompt_version` and `prompt_hash` (sha256 of the file), so an edit that is not
 version-bumped is still detectable in traces and eval results.
 
+## v1.3.0
+- Policy figures removed (the 1.25x cap, 7 calendar days, 5/10 working days, the 60-day window, 1 working day). The model
+  now takes them from the excerpts and `computed_checks`, so a policy change cannot leave the prompt contradicting the
+  document. Same reason as `app/policy_rules.py`. First version evaluated on OpenAI; v1.2.0 and earlier ran on Claude.
+
 ## v1.2.0
 - Do not raise service requests the customer did not ask for; explain and offer instead (EV-005 raised an
   unrequested CREDIT_OPS request in run 1).

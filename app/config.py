@@ -41,7 +41,7 @@ class Settings:
     fallback_models: tuple[str, ...]
     effort: str
     max_tokens: int
-    llm_timeout_s: float
+    llm_timeout_s: float            # per model and call, SDK retries included; two must fit in request_deadline_s
     llm_max_retries: int
     llm_concurrency: int
     refusal_fallback: bool          # a refused reply is retried once on the next model
@@ -78,7 +78,7 @@ def load_settings() -> Settings:
         fallback_models=tuple(m.strip() for m in os.getenv("FALLBACK_MODELS", "gpt-6.1-terra").split(",") if m.strip()),
         effort=os.getenv("LLM_EFFORT", "medium"),   # OpenAI reasoning effort: low | medium | high | xhigh | max
         max_tokens=int(os.getenv("LLM_MAX_TOKENS", "16000")),
-        llm_timeout_s=float(os.getenv("LLM_TIMEOUT_S", "90")),
+        llm_timeout_s=float(os.getenv("LLM_TIMEOUT_S", "40")),
         llm_max_retries=int(os.getenv("LLM_MAX_RETRIES", "1")),
         llm_concurrency=int(os.getenv("LLM_CONCURRENCY", "8")),
         refusal_fallback=_bool("REFUSAL_FALLBACK", True),

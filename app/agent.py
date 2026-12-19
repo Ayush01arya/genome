@@ -41,7 +41,7 @@ from .tracing import Trace, TraceStore
 from .validator import (ValidationResult, compose_answer_from_claims, guard_profile_from_account, handoff_problems,
                         normalize_markers, repair_message, text_guard_violations, validate_output)
 
-PROMPT_VERSION = os.getenv("PROMPT_VERSION", "1.2.0")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "1.3.0")
 Emit = Callable[[str, dict], Awaitable[None]]
 _TAGS_RE = re.compile(r"</?\s*(policy_excerpts?|customer_question|session|governance_notes|validator_feedback|input_screening)",
                       re.I)
@@ -126,8 +126,8 @@ class Agent:
         self.llm = llm
         self.traces = traces
         self.system_text, self.prompt_hash = load_prompt()
-        # explicit breakpoint: system + tools prefix is shared across requests; top-level auto-caching covers the turn loop
-        self.system = [{"type": "text", "text": self.system_text, "cache_control": {"type": "ephemeral"}}]
+        # identical on every request, and sent first: OpenAI caches a repeated prompt prefix automatically
+        self.system = [{"type": "text", "text": self.system_text}]
         self.output_schema = llm_output_json_schema(list(corpus.queues))
         self.tools = self._tool_defs()
         self._as_of = (settings.as_of_date.year, settings.as_of_date.month, settings.as_of_date.day)
@@ -139,7 +139,7 @@ class Agent:
         return [
             {
                 "name": "search_policy",
-                "description": "Search the bank's 12 governed policy documents (hybrid BM25 + dense retrieval). "
+                "description": f"Search the bank's {len(self.corpus.docs)} governed policy documents (hybrid BM25 + dense retrieval). "
                                "Use reworded queries in policy vocabulary when the supplied excerpts do not cover "
                                "the question. Returns policy excerpts you may cite.",
                 "strict": True,
@@ -263,7 +263,7 @@ class Agent:
         """The rules engine on one record. A malformed record (a missing field, an unknown band) means no decision can be
         made - never an exception out of the request."""
         try:
-            return compute_checks(record, self.settings.as_of_date)
+            return compute_checks(record, self.settings.as_of_date, self.corpus.rules)
         except Exception as exc:
             st.trace.error("rules_engine", f"{type(exc).__name__}: account record could not be evaluated")
             return None
@@ -473,6 +473,10 @@ class Agent:
         except TimeoutError:
             trace.error("deadline", f"request exceeded {self.settings.request_deadline_s}s")
             return await self._finish(st, await self._safe_response(st, "deadline_exceeded"))
+        except Exception as exc:   # a bug, not an outage: the API answers 500, and the trace says what happened
+            trace.error("internal", f"{type(exc).__name__}: {exc}")
+            self.traces.append(trace.finish({"status": "error"}))
+            raise
 
     async def _answer(self, question: str, st: RunState) -> AgentResponse:
         trace, simulate = st.trace, st.simulate
@@ -506,6 +510,8 @@ class Agent:
                                                  output_schema=self.output_schema, down_models=down)
                 last_turn = turn
                 trace.data["llm_calls"].append(turn.to_trace())
+                # a model that timed out is not tried again in this request: each try would cost LLM_TIMEOUT_S
+                down.update(a["model"] for a in turn.attempts if a.get("timed_out"))
                 await self._emit(st, "llm_turn", {"turn": turn_no, "model": turn.model, "stop_reason": turn.stop_reason,
                                                   "tool_calls": [b.name for b in turn.tool_uses],
                                                   "fallback_used": turn.fallback_used})
@@ -642,9 +648,10 @@ class Agent:
         return notices
 
     def _code_decline(self, st: RunState, model_claims: list[Claim]) -> tuple[str, list[Claim], list[str]]:
-        """The decline in the bank's words: one sentence and one citation per rule that fired, or the 7-day written
+        """The decline in the bank's words: one sentence and one citation per rule that fired, or the promise of a written
         reason when no approved code fits (which must not hint why). Checked by the same validator as model output."""
         declines = st.checks["limit_increase"]["mandatory_declines"]
+        figures, quotes = self.corpus.rules.figures, self.corpus.rules.quotes
         drafts: list[LLMClaim] = []
 
         def add(text: str, *cites: tuple[str, str, str]) -> None:
@@ -654,30 +661,29 @@ class Agent:
         for m in declines:
             if m["reason_code"] == "AA04":
                 add("There is an open dispute on your account, and no limit increase may be processed while it is open.",
-                    ("POL-SVC-005", "Body", "No credit limit increase may be processed."),
-                    ("POL-CRD-001", "3. Mandatory declines", "An unresolved dispute exists on the account."))
+                    ("POL-SVC-005", "Body", quotes["dispute_blocks_increase"]),
+                    ("POL-CRD-001", "3. Mandatory declines", quotes["dispute_decline"]))
             elif m["reason_code"] == "AA05":
                 # "ask again from" is true only when nothing else bars the increase
                 again = f", so you can ask again from {_human_date(m['bar_ends_on'])}" if len(declines) == 1 else ""
                 add(f"There was a recent change to your limit, on {_human_date(m['last_limit_increase_date'])}. Another "
-                    f"increase is not possible within 6 months of it{again}.",
-                    ("POL-CRD-001", "3. Mandatory declines",
-                     "The customer has had a limit increase approved in the preceding 6 months."),
+                    f"increase is not possible within {figures['increase_bar_months']} months of it{again}.",
+                    ("POL-CRD-001", "3. Mandatory declines", quotes["increase_bar_months"]),
                     (f"ACCOUNT:{st.session_customer}", "last_limit_increase_date", str(m["last_limit_increase_date"])))
             elif m["reason_code"] == "AA06":
-                add("Information we hold about you needs to be refreshed (your re-KYC is overdue by more than 90 days) before "
-                    "your limit can go up.", ("POL-KYC-008", "Body", "Existing limits are unaffected but may not be increased."),
-                    ("POL-KYC-008", "Body", "Where re-KYC is overdue by more than 90 days"))
+                add("Information we hold about you needs to be refreshed (your re-KYC is overdue by more than "
+                    f"{figures['re_kyc_grace_days']} days) before your limit can go up.",
+                    ("POL-KYC-008", "Body", quotes["re_kyc_blocks_increase"]),
+                    ("POL-KYC-008", "Body", quotes["re_kyc_grace_days"]))
         codes = sorted({m["reason_code"] for m in declines if m["reason_code"]})
         vulnerable = any(m["rule"] == "vulnerable_customer" for m in declines)
         if not codes or vulnerable:
             # no approved code fits this rule, so the reason follows in writing - and the answer never hints at it. The
             # citation is the audit trail of the rule that fired; the customer-facing sentence says nothing about it.
-            cites = [("POL-CRD-001", "4. Adverse action", "Where a request is declined the customer must be given a reason "
-                      "in plain language within 7 calendar days.")]
+            cites = [("POL-CRD-001", "4. Adverse action", quotes["written_reason_days"])]
             if vulnerable:
-                cites.append(("POL-CON-004", "Body", "Credit limit increases are declined regardless of score or affordability."))
-            add("We will give you a reason in plain language within 7 calendar days.", *cites)
+                cites.append(("POL-CON-004", "Body", quotes["vulnerable_decline"]))
+            add(f"We will give you a reason in plain language within {figures['written_reason_days']} calendar days.", *cites)
         self._add_evidence(st, [c for d in linked_policies(st.checks) for c in self.corpus.docs[d].chunks])
         lead = "I can't take your limit increase request forward at the moment."
         out = LLMOutput(outcome="decline_with_reason", answer=lead, claims=drafts, reason_codes=codes, refusal_reason="",

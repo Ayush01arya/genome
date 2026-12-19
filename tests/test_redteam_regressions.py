@@ -18,7 +18,7 @@ import pytest
 
 from app.config import load_settings
 from app.corpus import detect_injection
-from app.policy_checks import compute_checks
+from conftest import compute_checks
 from app.schemas import LLMOutput
 from app.validator import guard_profile_from_account, handoff_problems, text_guard_violations, validate_output
 from conftest import FakeLLM, S, ask, cite, claim, llm_output, read_traces, require

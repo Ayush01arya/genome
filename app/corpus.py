@@ -13,8 +13,10 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+from .policy_rules import PolicyRuleError, read_policy_rules
 
 HEADER_RE = re.compile(
     r"Document ID:\s*(?P<id>POL-[A-Z]+-\d+)\s*\|\s*Version\s*(?P<version>[^|\n]+?)\s*"
@@ -229,6 +231,7 @@ class Conflict:
 
 # Conflicts found during corpus review. CONFLICT-001 is also auto-detected (the document declares it);
 # CONFLICT-002 is not declared anywhere and was found by reading the documents side by side.
+# `positions` names the rule in policy_rules.py that states each side; the registry holds the sentence itself.
 CURATED_CONFLICTS: list[Conflict] = [
     Conflict(
         conflict_id="CONFLICT-001",
@@ -236,8 +239,8 @@ CURATED_CONFLICTS: list[Conflict] = [
         severity="contradiction",
         doc_ids=["POL-CRD-001", "POL-CRD-011"],
         positions={
-            "POL-CRD-001": "The customer has had a limit increase approved in the preceding 6 months.",
-            "POL-CRD-011": "a customer may be considered for a further increase 3 months after a previous increase",
+            "POL-CRD-001": "increase_bar_months",
+            "POL-CRD-011": "review_cycle_gap_months",
         },
         resolution="POL-CRD-001 prevails: POL-CRD-011 itself states that where the two conflict, POL-CRD-001 "
                    "prevails until POL-CRD-011 is next revised.",
@@ -246,12 +249,12 @@ CURATED_CONFLICTS: list[Conflict] = [
     ),
     Conflict(
         conflict_id="CONFLICT-002",
-        topic="Eligibility of customers with under 6 months of history",
+        topic="Eligibility of customers with a short repayment history",
         severity="ambiguity",
         doc_ids=["POL-CRD-001", "POL-CRD-003"],
         positions={
-            "POL-CRD-001": "The card has been open for at least 6 statement cycles.",
-            "POL-CRD-003": "Thin-file customers remain eligible for a limit increase",
+            "POL-CRD-001": "min_statement_cycles",
+            "POL-CRD-003": "thin_file_eligible",
         },
         resolution="Not resolved in the corpus: POL-CRD-003 overrides only Section 2 of POL-CRD-001 (the cap). "
                    "POL-CRD-003 requires referral to a credit officer, so the agent never decides; it refers.",
@@ -275,13 +278,26 @@ class Corpus:
         self.chunk_by_id = {c.chunk_id: c for c in self.chunks}
         self.version_hash = hashlib.sha256(
             "".join(d.raw_text for d in self.docs.values()).encode()).hexdigest()[:12]
+        self.rules = read_policy_rules(self.docs)
         self.conflicts: list[Conflict] = self._build_conflict_registry()
         self.queues = parse_routing_queues(self.docs)
 
+    def require_rules(self) -> None:
+        """Called before serving: a rule the documents no longer state clearly must stop the service, not be guessed."""
+        if self.rules.problems:
+            raise PolicyRuleError("policy rules could not be read: " + "; ".join(self.rules.problems))
+
     def _build_conflict_registry(self) -> list[Conflict]:
-        registry = [c for c in CURATED_CONFLICTS if all(d in self.docs for d in c.doc_ids)]
-        known_pairs = {frozenset(c.doc_ids) for c in registry}
-        n = len(registry)
+        registry = []
+        for c in CURATED_CONFLICTS:
+            if not all(name in self.rules.quotes for name in c.positions.values()):
+                continue   # a document is missing or no longer takes this position
+            figures = {self.rules.figures.get(name) for name in c.positions.values()}
+            if c.severity == "contradiction" and len(figures) == 1:
+                continue   # the documents were revised and now agree
+            registry.append(replace(c, positions={d: self.rules.quotes[name] for d, name in c.positions.items()}))
+        known_pairs = {frozenset(c.doc_ids) for c in CURATED_CONFLICTS}
+        n = len(CURATED_CONFLICTS)
         for doc in self.docs.values():
             for m in SELF_DECLARED_RE.finditer(doc.raw_text):
                 other = m.group(1)

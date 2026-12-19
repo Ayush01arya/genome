@@ -39,7 +39,7 @@ class LLMOutput(BaseModel):
 
 
 def llm_output_json_schema(queues: list[str]) -> dict:
-    """Strict JSON schema for output_config.format (every object closed, every property required)."""
+    """Strict JSON schema for the model's final reply (every object closed, every property required)."""
     citation = {
         "type": "object",
         "properties": {

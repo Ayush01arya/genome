@@ -19,7 +19,7 @@ import app.llm as llm_mod
 import app.main as main_mod
 from app.config import PRICING_USD_PER_MTOK, estimate_cost_usd, load_settings
 from app.llm import LLMClient, LLMUnavailable, to_openai_input
-from conftest import ask, cite, claim, llm_output
+from conftest import ask, cite, claim, llm_output, read_traces
 
 RealClient = openai.AsyncOpenAI     # captured before conftest's autouse fixture blocks it
 PRIMARY, FALLBACK = "gpt-6.2-sol", "gpt-6.1-terra"
@@ -153,21 +153,78 @@ def test_a_failed_response_counts_as_unavailable(llm_settings):
     assert turn.model == FALLBACK and "response failed: server_error" in turn.attempts[0]["error"]
 
 
-@pytest.mark.parametrize("failure, exc", [(error(400, "bad", "invalid_request_error"), openai.BadRequestError),
-                                          (error(401, "bad key", "invalid_request_error"), openai.AuthenticationError)],
-                         ids=["400", "401"])
-def test_a_client_error_is_our_bug_and_is_not_retried_on_another_model(llm_settings, failure, exc):
+@pytest.mark.parametrize("failure, reason", [
+    (error(400, "bad parameter", "invalid_request_error"), "BadRequestError: HTTP 400"),
+    (error(422, "bad field", "invalid_request_error"), "UnprocessableEntityError: HTTP 422"),
+    (error(401, "Incorrect API key provided: sk-abc***wxyz", "invalid_request_error"), "OpenAI rejected the API key"),
+], ids=["400", "422", "401"])
+def test_our_own_mistake_is_reported_as_unavailable_and_not_tried_on_another_model(llm_settings, failure, reason):
     server = OpenAIServer({PRIMARY: failure, FALLBACK: ANSWER})
-    with pytest.raises(exc):
+    with pytest.raises(LLMUnavailable) as info:
         call(LLMClient(llm_settings(), client=server.client()))
     assert server.models_called == [PRIMARY]
+    assert reason in str(info.value) and "sk-" not in str(info.value), "the reason is kept, the key is not"
+
+
+def test_a_model_this_project_may_not_use_falls_back(llm_settings):
+    server = OpenAIServer({PRIMARY: error(403, "Project does not have access to model", "invalid_request_error"),
+                           FALLBACK: ANSWER})
+    assert call(LLMClient(llm_settings(), client=server.client())).model == FALLBACK
+
+
+@pytest.mark.parametrize("failure", [error(401, "Incorrect API key provided: sk-abc***wxyz"), error(400, "bad parameter")],
+                         ids=["401", "400"])
+def test_a_rejected_request_reaches_the_customer_as_the_designed_response_and_leaves_a_trace(llm_settings, failure):
+    server = OpenAIServer({PRIMARY: failure, FALLBACK: ANSWER})
+    agent = main_mod.build_agent(llm_settings(), LLMClient(llm_settings(), client=server.client()))
+    resp = ask(agent, "What is the markup abroad?", "CUST-2007")
+    assert resp.status == "degraded_llm_unavailable" and resp.routing.queue == "GENERAL"
+    [trace] = read_traces(agent)
+    assert trace["errors"] and "sk-" not in json.dumps(trace)
+
+
+class HangingClient:
+    """The primary accepts the request and never answers; the fallback works."""
+
+    def __init__(self, server):
+        self.called, self.real = [], server.client()
+        self.responses = self
+
+    async def create(self, **request):
+        self.called.append(request["model"])
+        if request["model"] == PRIMARY:
+            await asyncio.sleep(60)
+        return await self.real.responses.create(**request)
+
+
+def test_a_hung_primary_falls_back_within_the_request_deadline_and_is_tried_once(monkeypatch, llm_settings):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "0.2")
+    out = json.dumps(llm_output(answer="The markup is 3.5% [C1].", claims=[claim(
+        "C1", "The markup is 3.5%.", cite("POL-FEE-007", "Body", "Foreign currency markup | 3.5%"))]))
+    server = OpenAIServer({FALLBACK: [reply([function_call("search_policy", {"query": "markup"}, "call_1")]),
+                                      reply([message(out)])]})
+    client = HangingClient(server)
+    agent = main_mod.build_agent(llm_settings(), LLMClient(llm_settings(), client=client))
+    resp = ask(agent, "What is the markup abroad?", "CUST-2007")
+    assert (resp.status, resp.model, resp.fallback_used) == ("answered", FALLBACK, True)
+    # two turns, but only the first one waits for the primary
+    assert client.called == [PRIMARY, FALLBACK, FALLBACK]
+    [trace] = read_traces(agent)
+    assert "timed out after 0.2s" in trace["llm_calls"][0]["failed_attempts"][0]["error"]
+
+
+def test_by_default_both_models_can_time_out_before_the_request_deadline(monkeypatch):
+    for name in ("LLM_TIMEOUT_S", "REQUEST_DEADLINE_S"):
+        monkeypatch.delenv(name, raising=False)
+    s = load_settings()
+    assert 2 * s.llm_timeout_s < s.request_deadline_s
 
 
 def test_chaos_drill_skips_down_models_without_calling_them(llm_settings):
     server = OpenAIServer({PRIMARY: ANSWER, FALLBACK: ANSWER})
     turn = call(LLMClient(llm_settings(), client=server.client()), down_models={PRIMARY})
     assert turn.model == FALLBACK and turn.fallback_used is True
-    assert server.models_called == [FALLBACK] and "SimulatedOutage" in turn.attempts[0]["error"]
+    assert server.models_called == [FALLBACK] and "ModelSkipped" in turn.attempts[0]["error"]
 
 
 def test_all_models_down_raises_llm_unavailable(llm_settings):
@@ -273,11 +330,11 @@ def test_schema_with_tools_rejected_is_retried_without_the_schema_and_remembered
     assert "text" not in server.requests[2]["body"] and len(server.requests) == 3
 
 
-def test_a_bad_request_that_fails_again_without_the_schema_is_raised(llm_settings):
+def test_a_bad_request_that_fails_again_without_the_schema_is_not_blamed_on_the_schema(llm_settings):
     bad = error(400, "bad", "invalid_request_error")
     server = OpenAIServer({PRIMARY: [bad, bad]})
     llm = LLMClient(llm_settings(), client=server.client())
-    with pytest.raises(openai.BadRequestError):
+    with pytest.raises(LLMUnavailable, match="BadRequestError"):
         call(llm, tools=TOOLS)
     assert llm._schema_with_tools == {}
 

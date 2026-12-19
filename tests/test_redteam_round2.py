@@ -12,7 +12,7 @@ import pytest
 
 from app.facts import scan
 from app.guards import guard_profile_from_account, handoff_problems, text_guard_violations
-from app.policy_checks import compute_checks
+from conftest import compute_checks
 from app.schemas import LLMOutput
 from app.tools import UpstreamTimeout
 from app.validator import validate_output

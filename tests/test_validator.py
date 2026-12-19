@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from app.policy_checks import compute_checks
+from conftest import compute_checks
 from app.schemas import LLMOutput
 from app.validator import compose_answer_from_claims, extract_numbers, repair_message, validate_output
 from conftest import cite, claim, llm_output, require

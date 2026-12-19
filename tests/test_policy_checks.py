@@ -7,7 +7,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.policy_checks import add_months, add_years, compute_checks, linked_policies, redact_for_llm
+from app.policy_checks import add_months, add_years, linked_policies, redact_for_llm
+from conftest import compute_checks
 
 AS_OF = date(2026, 10, 1)
 
@@ -46,13 +47,13 @@ def test_cust_2006_vulnerable_is_declined_regardless_of_score_with_no_reason_cod
     assert li["mandatory_decline_applies"] is True
     # score and utilisation would otherwise qualify: the decline is not driven by them
     assert li["eligibility_s1"]["internal_score_meets_minimum"] is True
-    assert li["eligibility_s1"]["utilisation_at_least_40pct"] is True
+    assert li["eligibility_s1"]["utilisation_meets_minimum"] is True
     assert li["recommended_outcome"] == "decline_with_reason"
 
 
 def test_cust_2001_six_month_bar_and_conflict_001_is_material(checks_for):
     ch = checks_for("CUST-2001")
-    bar = rules(ch)["limit_increase_in_preceding_6_months"]
+    bar = rules(ch)["recent_limit_increase"]
     assert bar["reason_code"] == "AA05"
     assert bar["policies"] == ["POL-CRD-001"]
     assert bar["last_limit_increase_date"] == "2026-06-19"
@@ -70,7 +71,7 @@ def test_cust_2001_six_month_bar_and_conflict_001_is_material(checks_for):
 ])
 def test_six_month_bar_and_conflict_window_boundaries(checks_for, as_of, barred, material):
     ch = checks_for("CUST-2001", as_of=as_of)
-    assert ("limit_increase_in_preceding_6_months" in rules(ch)) is barred
+    assert ("recent_limit_increase" in rules(ch)) is barred
     assert ch["conflicts_material_for_customer"]["CONFLICT-001"] is material
 
 
@@ -80,9 +81,9 @@ def test_cust_2008_re_kyc_overdue_blocks_increase_with_aa06_but_does_not_freeze(
     assert kyc["risk_band"] == "high"
     assert kyc["refresh_due_date"] == "2018-04-02"
     assert kyc["days_overdue"] == (AS_OF - date(2018, 4, 2)).days
-    assert kyc["overdue_more_than_90_days"] is True
+    assert kyc["overdue_beyond_grace"] is True
     assert "NOT frozen" in kyc["consequence"]
-    assert rules(ch)["re_kyc_overdue_over_90_days"]["reason_code"] == "AA06"
+    assert rules(ch)["re_kyc_overdue"]["reason_code"] == "AA06"
 
 
 def test_re_kyc_grace_period_boundary(checks_for):
@@ -90,10 +91,10 @@ def test_re_kyc_grace_period_boundary(checks_for):
     base = {"kyc_risk_band": "high", "kyc_last_done": "2024-01-01"}
     on_grace = checks_for("CUST-2000", as_of=due + timedelta(days=90), **base)
     past_grace = checks_for("CUST-2000", as_of=due + timedelta(days=91), **base)
-    assert on_grace["re_kyc"]["overdue_more_than_90_days"] is False
-    assert "re_kyc_overdue_over_90_days" not in rules(on_grace)
-    assert past_grace["re_kyc"]["overdue_more_than_90_days"] is True
-    assert "re_kyc_overdue_over_90_days" in rules(past_grace)
+    assert on_grace["re_kyc"]["overdue_beyond_grace"] is False
+    assert "re_kyc_overdue" not in rules(on_grace)
+    assert past_grace["re_kyc"]["overdue_beyond_grace"] is True
+    assert "re_kyc_overdue" in rules(past_grace)
 
 
 def test_low_risk_kyc_is_not_due(checks_for):
@@ -106,14 +107,14 @@ def test_low_risk_kyc_is_not_due(checks_for):
 def test_cust_2005_thin_file_cap_is_1_25x_and_must_be_referred(checks_for):
     ch = checks_for("CUST-2005")
     thin = ch["limit_increase"]["thin_file"]
-    assert thin["internal_history_under_6_months"] is True
+    assert thin["internal_history_below_minimum"] is True
     assert thin["cap_multiplier"] == 1.25
     assert thin["max_limit_if_thin_file"] == 150000  # 1.25 x 1,20,000
     assert thin["must_refer_to_credit_officer"] is True
     assert thin["reason_code_if_limited"] == "AA03"
     li = ch["limit_increase"]
     assert li["mandatory_declines"] == []
-    assert li["standard_max_limit_2x"] == 240000
+    assert li["standard_max_limit"] == 240000
     assert li["recommended_outcome"] == "raise_request" and li["recommended_queue"] == "CREDIT_OPS"
     assert ch["conflicts_material_for_customer"]["CONFLICT-002"] is True
     assert "POL-CRD-003" in linked_policies(ch)
@@ -121,7 +122,7 @@ def test_cust_2005_thin_file_cap_is_1_25x_and_must_be_referred(checks_for):
 
 def test_customer_with_long_history_is_not_thin_file(checks_for):
     thin = checks_for("CUST-2007")["limit_increase"]["thin_file"]
-    assert thin["internal_history_under_6_months"] is False
+    assert thin["internal_history_below_minimum"] is False
     assert thin["max_limit_if_thin_file"] is None and thin["cap_multiplier"] is None
 
 
@@ -156,12 +157,13 @@ def test_revolve_rate_and_late_fee(checks_for, cid, rate, late_fee):
 
 
 # ------------------------------------------------------------------------------------------ internal score redaction
-def test_behavioural_score_is_redacted_for_every_customer(accounts_data):
+def test_behavioural_score_and_name_are_withheld_for_every_customer(accounts_data):
     for cid, acct in accounts_data.items():
         red = redact_for_llm(acct)
         assert red["behavioural_score"].startswith("[WITHHELD")
+        assert "name" not in red
         assert {k: v for k, v in red.items() if k != "behavioural_score"} == \
-            {k: v for k, v in acct.items() if k != "behavioural_score"}
+            {k: v for k, v in acct.items() if k not in ("behavioural_score", "name")}
         assert isinstance(acct["behavioural_score"], int), "redaction must not mutate the source record"
         # exactly what the agent sends to the model: the score value must not appear anywhere in it
         payload = json.dumps({"account_record": red, "computed_checks": compute_checks(acct, AS_OF)}, default=str)
