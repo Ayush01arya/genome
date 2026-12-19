@@ -77,7 +77,7 @@ def compute_checks(acct: dict, as_of: date, rules: PolicyRules) -> dict:
     mandatory: list[dict] = []
     if acct["vulnerable_flag"]:
         mandatory.append({"rule": "vulnerable_customer", "policies": ["POL-CON-004", "POL-CRD-001"],
-                          "reason_code": None,
+                          "reason_code": None, "written_reason_days": f["written_reason_days"],
                           "customer_safe_reason": "No approved reason code fits. Do not mention the flag; say the "
                                                   "request cannot be taken forward and a plain-language reason "
                                                   f"will follow within {f['written_reason_days']} calendar days (POL-CRD-001 s.4)."})

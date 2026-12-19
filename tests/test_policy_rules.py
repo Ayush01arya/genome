@@ -87,6 +87,18 @@ def test_a_changed_increase_bar_reaches_the_code_written_decline(edited):
     assert "9 months" in notice.positions["POL-CRD-001"] and "3 months" in notice.positions["POL-CRD-011"]
 
 
+def test_a_changed_written_reason_period_is_the_one_a_decline_must_promise(edited, accounts_data):
+    corpus = edited({"POL-CRD-001": [("within 7 calendar days", "within 10 calendar days")]})
+    acct = accounts_data["CUST-2006"]
+    checks = compute_checks(acct, AS_OF, corpus.rules)
+
+    def decline_problems(days: int) -> list[str]:
+        out = LLMOutput.model_validate(llm_output(outcome="decline_with_reason", answer=f"A reason follows within {days} calendar days."))
+        return validate_output(out, corpus=corpus, evidence_docs=set(), session_customer="CUST-2006", account=acct, checks=checks,
+                               question="Can you increase my limit?", routing_facts=[], service_requests=[]).decline_problems
+    assert decline_problems(10) == [] and "10-calendar-day" in decline_problems(7)[0]
+
+
 def test_documents_revised_to_agree_are_no_longer_a_conflict(edited, accounts_data):
     corpus = edited({"POL-CRD-011": [("3 months after a previous increase", "6 months after a previous increase")]})
     assert "CONFLICT-001" not in {c.conflict_id for c in corpus.conflicts}

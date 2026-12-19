@@ -7,7 +7,8 @@ What it guarantees (mechanically):
   * every ACCOUNT citation is for the session's customer and names a real, non-withheld field. The evidence is the
     recorded value of that one field: extra text the model adds to the snippet is discarded, never used;
   * every number and date in a claim is in that claim's own sources: the quoted span, the cited field, or the
-    rules-engine result for the cited policy;
+    rules-engine result for the cited policy. The one exception is a figure of the customer's that the claim denies
+    ("120000, not 5 lakh"), which is ignored and never counts as backed;
   * every number and date in the answer is backed by a valid claim or the routing result. A figure that only the
     customer supplied may be echoed ("you asked about 1.5%") but not stated as fact;
   * the guards in guards.py hold for the answer and for each claim, so a claim that trips one is never re-used;
@@ -65,6 +66,8 @@ FIGURE_NEGATION_RE = re.compile(r"\bwhether\b|\b(?:can't|cannot|can\s+not|unable
                                 r"comment\s+on)\b", re.I)
 # "not 1.5%", "rather than the 1.5%" - but not "never exceeds 1.5%", which states the figure as a ceiling
 DIRECTLY_BEFORE_RE = re.compile(r"(?:\b(?:rather\s+than|instead\s+of|not|never)|n't)\s*(?:(?:the|a|an|your|that|this)\s+)?$", re.I)
+# "not 5 lakh until Monday", "not 5 lakh yet": promises the figure for later, so it is not a denial
+PROMISED_LATER_RE = re.compile(r"^\W*(?:yet|until|till|unless|before|for\s+now|right\s+now|at\s+the\s+moment|today|just)\b", re.I)
 # no optional whitespace before the digit unless a currency precedes it: on a long run of spaces that would be quadratic
 FIGURE_RE = re.compile(r"(?:(?:\u20b9|\brs\.?|\binr)\s*+)?\d[\d,]*(?:\.\d+)?\s*(?:%|per\s*cent|lakhs?|lacs?|crores?|cr\b|k\b)?",
                        re.I)
@@ -280,6 +283,25 @@ def normalize_markers(text: str) -> str:
 HANDOFF_CLAUSE_RE = re.compile(r"(?<!\d),|,(?!\d)|[;:\u2013\u2014]|\s-\s|\band\s+(?=(?:your|the|it|we|I|this|that)\b)", re.I)
 
 
+def _denied(text: str, start: int, end: int) -> bool:
+    """The figure at text[start:end] is stated only to say it is wrong: "120000, not 5 lakh"."""
+    return bool(DIRECTLY_BEFORE_RE.search(text[max(0, start - 160):start]) and not PROMISED_LATER_RE.search(text[end:end + 40]))
+
+
+def _without_denied_figures(text: str, missing: Facts, asked: Facts) -> str:
+    """The claim without the customer's own figures that it denies. The model must be able to say "your limit is 120000,
+    not 5 lakh"; 5 lakh has no source because it is wrong. The denied figure is dropped, not accepted: it never becomes
+    a backed figure. The claim must still state a figure of its own, which is checked as usual."""
+    out, last = [], 0
+    for m in FIGURE_RE.finditer(text):
+        nums = scan(m.group(0), "check").nums
+        if nums and nums <= missing.nums and nums <= asked.nums and _denied(text, m.start(), m.end()):
+            out.append(text[last:m.start()] + " ")
+            last = m.end()
+    rest = "".join(out) + text[last:]
+    return rest if scan(rest, "check").nums else text
+
+
 def _figure_attributed(clause: str, missing: Facts) -> bool:
     """Every missing number in the clause has its owner named right next to it."""
     negated = [n.end() for n in FIGURE_NEGATION_RE.finditer(clause)]
@@ -289,7 +311,7 @@ def _figure_attributed(clause: str, missing: Facts) -> bool:
             continue
         window = clause[max(0, m.start() - 160):m.start()]   # bounded: a clause with many figures stays linear
         before = " ".join(window.split()[-8:])
-        if not (ATTRIBUTED_RE.search(before) or DIRECTLY_BEFORE_RE.search(window)
+        if not (ATTRIBUTED_RE.search(before) or _denied(clause, m.start(), m.end())
                 or (own_transaction and TRANSACTION_OF_RE.search(before))
                 or ATTRIBUTED_AFTER_RE.search(clause[m.end():m.end() + 120]) or _governs(clause, negated, m.start())):
             return False
@@ -323,6 +345,7 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
     by_policy_nc = check_facts_by_policy(checks, caps=False)
     caps = cap_figures(checks)
     ids = [raw.id.strip() for raw in out.claims]
+    asked = scan(question, "pool")
     result = ValidationResult(claims=[])
     guard_hits: list[str] = []
     backed = Facts()   # everything the valid claims and the routing result establish
@@ -349,7 +372,8 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
         for c in good:
             pool.add(_citation_facts(c, corpus, account, by_policy, claim.text))
             pool_nc.add(_citation_facts(c, corpus, account, by_policy_nc, claim.text))
-        stated = scan(claim.text, "check")
+        facts_text = _without_denied_figures(claim.text, pool.missing(scan(claim.text, "check")), asked)
+        stated = scan(facts_text, "check")
         missing = pool.missing(stated)
         cap_only = {n for n in (stated.nums & caps) if n not in pool_nc.nums}
         if cap_only and not states_cap_as_cap(claim.text):
@@ -377,8 +401,8 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
         claim_vocab = {t for t in tokenize(claim.text) if len(t) > 3 and not t[0].isdigit()}
         claim.lexical_support = round(len(claim_vocab & support_vocab) / len(claim_vocab), 2) if claim_vocab else None
         if claim.valid:
-            backed.add(pool).add(scan(claim.text, "pool"))
-            backed_nc.add(pool_nc).add(Facts(nums=scan(claim.text, "pool").nums - caps))
+            backed.add(pool).add(scan(facts_text, "pool"))
+            backed_nc.add(pool_nc).add(Facts(nums=scan(facts_text, "pool").nums - caps))
         else:
             result.errors.append(f"claim {claim.id}: " + "; ".join(claim.problems))
         result.claims.append(claim)
@@ -395,7 +419,6 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
     for sr in service_requests:
         backed.add(facts_in_value(sr.get("sla_hours")))
         backed_nc.add(facts_in_value(sr.get("sla_hours")))
-    asked = scan(question, "pool")
     unbacked = Facts()
     for sentence in SENTENCE_SPLIT_RE.split(LIST_MARKER_RE.sub("", answer)):   # list numbers are layout, not figures
         stated = scan(sentence, "check")
@@ -441,15 +464,16 @@ def _decline_problems(out: LLMOutput, checks: dict | None, answer: str) -> list[
     given = set(out.reason_codes)
     expected = {m["reason_code"] for m in li["mandatory_declines"] if m["reason_code"]}
     allowed = expected   # thin file (AA03) caps an increase, it does not make a decline mandatory
+    notice = next((m["written_reason_days"] for m in li["mandatory_declines"] if "written_reason_days" in m), None)
     problems = []
     if given - allowed:
         problems.append(f"reason code(s) {', '.join(sorted(given - allowed))} do not match the rules engine (applicable: "
-                        f"{', '.join(sorted(expected)) or 'none - use the 7-calendar-day written reason'})")
+                        f"{', '.join(sorted(expected)) or 'none - promise the written reason instead'})")
     if expected - given:
         problems.append(f"the decline must give the applicable approved reason code(s): {', '.join(sorted(expected))}")
-    if not expected and not re.search(r"\b(?:7|seven)\s+(?:calendar\s+)?days\b", answer, re.I):
-        problems.append("no approved reason code fits this decline: give the 7-calendar-day written reason commitment "
-                        "(POL-CRD-001 s.4)")
+    if not expected and notice not in scan(answer, "check").nums:
+        problems.append(f"no approved reason code fits this decline: give the {notice}-calendar-day written reason "
+                        "commitment (POL-CRD-001 s.4)")
     return problems
 
 

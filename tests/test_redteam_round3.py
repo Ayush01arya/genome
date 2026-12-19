@@ -241,6 +241,7 @@ def test_a_computed_cap_can_be_stated_only_as_a_maximum(corpus, accounts_data, t
     ("Yes, for Singapore it's 1.5% instead of the usual 3.5%. [C1]", False),
     ("You won't pay more than 1.5%. [C1]", False),
     ("The markup is 3.5%, not 1.5%. [C1]", True),
+    ("The markup is 3.5%, not 1.5% until Monday. [C1]", False),
     ("The 1.5% you mentioned isn't right: the markup is 3.5%. [C1]", True),
     ("You asked about 1.5%; the markup is 3.5%. [C1]", True),
 ])
