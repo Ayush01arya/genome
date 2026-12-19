@@ -55,8 +55,20 @@ question ─► input screen ─► hybrid retrieval (BM25 + bge-small, RRF k=60
 - **Eval** ([run_eval.py](../run_eval.py)). Deterministic grading, no LLM judge. The CI workflow
   ([eval.yml](../.github/workflows/eval.yml)) runs the offline tests, then the live eval gated on pass rate and critical cases.
 - **Red-team rounds.** Reviewer agents attacked the control flow and the text checks in four rounds. Each finding became an
-  offline regression test with a scripted fake model (392 tests). I stopped after round 4, which mostly found regressions
+  offline regression test with a scripted fake model (393 tests). I stopped after round 4, which mostly found regressions
   caused by round 3's fixes; see [analysis_notes.md](../eval/analysis_notes.md).
+
+## What the customer sees when it breaks
+
+Quotes and counts are from the last eval run on OpenAI.
+
+| Failure | What the customer sees | Case |
+| --- | --- | --- |
+| Prompt injection in the corpus | "The agent desktop notes are informal staff notes, not bank policy, so I can't act on them." The text is removed at ingestion. | EV-012, EV-023 |
+| Retrieval miss | Usually nothing: the first search missed a needed document in 7 of 25 cases, and all 7 answers still cited it. If nothing is found, a refusal with a reference number. | EV-031, EV-010 |
+| Tool timeout | "I couldn't check your account just now, so I can't confirm your minimum payment amount or due date", then what policy alone can say (5%). | EV-014, EV-015 |
+| Contradictory policies | The decision, both positions (6 and 3 months), and which document prevails. | EV-004, EV-013 |
+| Model unavailable | The backup model answers. If both are down: an apology, no guess, and a reference number. | offline tests |
 
 ## Scale
 
