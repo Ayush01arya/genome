@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent chat · GENOME service agent console</title>
+<meta name="description" content="Ask the grounded service agent a question and watch the pipeline run.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231b2955'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='%23cddd00'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/static/js/tw-config.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="font-sans antialiased min-h-screen" data-page="chat">
+
+<!-- ============ App frame: sidebar navigation (same on every page) + the chat ============ -->
+<div id="app" class="app-frame">
+<aside id="sidebar" class="sidebar" aria-label="Console navigation">
+  <div class="sidebar-head">
+    <a href="/" class="sidebar-brand" aria-label="GENOME service agent console, overview">
+      <span class="logo-mark"><i data-lucide="landmark"></i></span>
+      <span class="leading-tight min-w-0">
+        <span class="block text-[15px] font-bold tracking-tight">GENOME</span>
+        <span class="block text-[11px] text-slate-500 truncate">service agent console</span>
+      </span>
+    </a>
+    <button id="sidebar-close" type="button" class="icon-btn is-round" aria-controls="sidebar" title="Hide the sidebar">
+      <i data-lucide="panel-left-close"></i><span class="sr-only">Hide the sidebar</span>
+    </button>
+  </div>
+  <div class="sidebar-body">
+    <button id="side-new-chat" type="button" class="side-new"><i data-lucide="square-pen"></i>New chat</button>
+    <nav aria-label="Primary">
+      <p class="side-label">Console</p>
+      <a href="/" class="side-link"><i data-lucide="layout-grid"></i>Overview</a>
+      <a href="/chat" class="side-link" aria-current="page"><i data-lucide="message-square"></i>Agent chat</a>
+      <a href="/traces" class="side-link"><i data-lucide="activity"></i>Traces</a>
+      <a href="/eval" class="side-link"><i data-lucide="flask-conical"></i>Evaluation</a>
+    </nav>
+    <p class="side-label">Try a scenario</p>
+    <div id="side-scenarios" class="side-list"></div>
+  </div>
+  <div class="sidebar-foot">
+    <span id="api-status" class="api-status" data-state="pending"><span class="api-dot"></span><span id="api-status-text">Checking API…</span></span>
+    <span>Synthetic data only · internal demo</span>
+  </div>
+</aside>
+<div id="sidebar-scrim" class="sidebar-scrim"></div>
+
+<!-- ============ Chat app: conversation + inspector ============ -->
+<main id="main" class="chat-shell">
+  <section class="chat-main" aria-label="Conversation with the agent">
+    <header class="chat-bar">
+      <button id="sidebar-toggle" type="button" class="icon-btn is-round" aria-controls="sidebar" aria-expanded="true" title="Show the sidebar">
+        <i data-lucide="panel-left"></i><span class="sr-only">Show the sidebar</span>
+      </button>
+      <span class="chat-avatar"><i data-lucide="landmark"></i></span>
+      <div class="min-w-0 mr-auto">
+        <h1 class="text-[14px] font-semibold leading-tight">GENOME agent</h1>
+        <p class="hidden sm:block text-[11.5px] text-slate-500 truncate">Grounded answers · every claim cited · synthetic data</p>
+      </div>
+      <button id="settings-btn" type="button" class="icon-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings" title="Chat settings: customer and failure drills">
+        <i data-lucide="settings-2"></i><span class="hidden lg:inline">Settings</span><span id="settings-dot" class="icon-btn-dot" hidden></span>
+      </button>
+      <button id="inspector-btn" type="button" class="icon-btn" aria-controls="inspector" aria-expanded="true" title="Show or hide the inspector">
+        <i data-lucide="panel-right"></i><span class="hidden lg:inline">Inspector</span>
+      </button>
+      <button id="new-chat" type="button" class="icon-btn" title="Start a new conversation">
+        <i data-lucide="square-pen"></i><span class="hidden lg:inline">New chat</span>
+      </button>
+    </header>
+
+    <div id="thread" class="chat-thread">
+      <div id="thread-inner" class="chat-thread-inner" aria-live="polite"></div>
+    </div>
+
+    <footer class="chat-composer">
+      <div id="context-chips" class="composer-context" aria-label="Current chat settings"></div>
+      <div id="suggest-row" class="suggest-row no-scrollbar" hidden></div>
+      <form id="composer" class="composer-box" autocomplete="off">
+        <button type="button" id="suggest-btn" class="composer-icon" aria-expanded="false" aria-controls="suggest-row" title="Try a scenario">
+          <i data-lucide="lightbulb"></i><span class="sr-only">Try a scenario</span>
+        </button>
+        <label for="question" class="sr-only">Message the agent</label>
+        <textarea id="question" rows="1" maxlength="2000" placeholder="Ask about a card: fees, limits, disputes, payments…"></textarea>
+        <button id="send" type="submit" class="send-btn" disabled><i data-lucide="arrow-up"></i><span class="sr-only">Send</span></button>
+      </form>
+      <p class="composer-hint">Enter to send · Shift+Enter for a new line · each message is answered on its own</p>
+    </footer>
+  </section>
+
+  <div id="inspector-scrim" class="inspector-scrim"></div>
+  <aside id="inspector" class="inspector" aria-label="Inspector">
+    <div class="inspector-head">
+      <div class="min-w-0">
+        <h2 class="text-[14px] font-semibold leading-tight flex items-center gap-2"><i data-lucide="scan-search" class="w-4 h-4 text-iris"></i>Inspector</h2>
+        <p id="insp-sub" class="text-[11.5px] text-slate-500 truncate mt-0.5">Send a message to see how its answer was produced</p>
+      </div>
+      <button id="inspector-close" type="button" class="icon-btn is-round" title="Close the inspector"><i data-lucide="x"></i><span class="sr-only">Close the inspector</span></button>
+    </div>
+    <div class="insp-tabs" role="tablist" aria-label="Inspector views">
+      <button type="button" role="tab" class="insp-tab" data-view="pipeline" aria-controls="insp-body">Pipeline</button>
+      <button type="button" role="tab" class="insp-tab" data-view="claims" aria-controls="insp-body">Claims</button>
+      <button type="button" role="tab" class="insp-tab" data-view="details" aria-controls="insp-body">Details</button>
+      <button type="button" role="tab" class="insp-tab" data-view="json" aria-controls="insp-body">JSON</button>
+    </div>
+    <div id="insp-body" class="inspector-body" role="tabpanel"></div>
+  </aside>
+</main>
+</div>
+
+<!-- ============ Settings dialog ============ -->
+<div id="settings" class="modal" hidden>
+  <div id="settings-backdrop" class="modal-backdrop"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-head">
+      <div>
+        <h2 id="settings-title" class="text-[17px] font-bold flex items-center gap-2"><i data-lucide="settings-2" class="w-4 h-4 text-iris"></i>Chat settings</h2>
+        <p class="text-[13px] text-slate-500 mt-1">These apply to the next message you send.</p>
+      </div>
+      <button id="settings-close" type="button" class="icon-btn is-round" title="Close settings"><i data-lucide="x"></i><span class="sr-only">Close settings</span></button>
+    </div>
+    <div class="px-6 py-5 space-y-6">
+      <div>
+        <label for="customer" class="block text-[13px] font-semibold mb-1.5">Chatting as</label>
+        <select id="customer" class="field">
+          <option value="">No customer (policy-only)</option>
+        </select>
+        <p class="mt-1.5 text-[12px] text-slate-500">The agent reads this customer's account. With no customer it answers from policy only.</p>
+      </div>
+      <fieldset>
+        <legend class="text-[13px] font-semibold">Failure drills</legend>
+        <p class="text-[12px] text-slate-500 mt-0.5 mb-3">Force a failure to see how the agent degrades safely.</p>
+        <div class="rounded-xl border border-black/[.08] divide-y divide-black/[.06]">
+          <label class="flex items-center justify-between gap-3 cursor-pointer px-4 py-3"><span class="text-sm">Account tool times out<span class="block text-[11px] text-slate-500">get_account_state fails on every attempt</span></span><input type="checkbox" id="sim-force_tool_timeout" class="sw"></label>
+          <label class="flex items-center justify-between gap-3 cursor-pointer px-4 py-3"><span class="text-sm">Primary model down<span class="block text-[11px] text-slate-500">forces the fallback model</span></span><input type="checkbox" id="sim-primary_llm_down" class="sw"></label>
+          <label class="flex items-center justify-between gap-3 cursor-pointer px-4 py-3"><span class="text-sm">All models down<span class="block text-[11px] text-slate-500">safe degradation: refuse and route to a human</span></span><input type="checkbox" id="sim-all_llms_down" class="sw"></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="modal-foot">
+      <button id="settings-reset" type="button" class="link-btn">Reset to defaults</button>
+      <button id="settings-done" type="button" class="btn btn-primary">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Policy / citation drawer -->
+<div id="drawer" class="fixed inset-0 z-50 hidden">
+  <div id="drawer-backdrop" class="absolute inset-0 bg-black/30"></div>
+  <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-2xl flex flex-col">
+    <div class="relative bg-navy text-white px-6 py-5 flex items-start justify-between gap-3">
+      <div class="min-w-0"><div id="drawer-title" class="font-bold truncate"></div><div id="drawer-sub" class="text-xs text-white/75 mt-1"></div></div>
+      <button id="drawer-close" type="button" class="rounded-[2px] p-1 hover:bg-white/15 transition-colors" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="absolute inset-x-0 bottom-0 h-1 grad"></div>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+  </aside>
+</div>
+<div id="toasts" class="fixed bottom-4 right-4 z-[60] space-y-2 w-80"></div>
+
+<script src="/static/js/core.js"></script>
+<script src="/static/js/chat.js"></script>
+</body>
+</html>

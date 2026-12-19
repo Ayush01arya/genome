@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.idea/
+.pytest_cache/
+traces/traces.jsonl
+traces/service_requests.jsonl
+.env
+
+# the assessment brief is the assessor's document, not part of the submission
+BRIEF_GenAI_LLM_Engineer.docx

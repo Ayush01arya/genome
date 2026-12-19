@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENOME · Grounded service agent console</title>
+<meta name="description" content="Overview of the GENOME grounded service agent console: agent chat, traces and evaluation results.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231b2955'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='%23cddd00'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/static/js/tw-config.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="font-sans antialiased min-h-screen" data-page="home">
+
+<!-- ============ App frame: sidebar navigation (same on every page) + the page ============ -->
+<div id="app" class="app-frame is-doc">
+<aside id="sidebar" class="sidebar" aria-label="Console navigation">
+  <div class="sidebar-head">
+    <a href="/" class="sidebar-brand" aria-label="GENOME service agent console, overview">
+      <span class="logo-mark"><i data-lucide="landmark"></i></span>
+      <span class="leading-tight min-w-0">
+        <span class="block text-[15px] font-bold tracking-tight">GENOME</span>
+        <span class="block text-[11px] text-slate-500 truncate">service agent console</span>
+      </span>
+    </a>
+    <button id="sidebar-close" type="button" class="icon-btn is-round" aria-controls="sidebar" title="Hide the sidebar">
+      <i data-lucide="panel-left-close"></i><span class="sr-only">Hide the sidebar</span>
+    </button>
+  </div>
+  <div class="sidebar-body">
+    <a href="/chat#ask" class="side-new"><i data-lucide="message-square-plus"></i>Ask the agent</a>
+    <nav aria-label="Primary">
+      <p class="side-label">Console</p>
+      <a href="/" class="side-link" aria-current="page"><i data-lucide="layout-grid"></i>Overview</a>
+      <a href="/chat" class="side-link"><i data-lucide="message-square"></i>Agent chat</a>
+      <a href="/traces" class="side-link"><i data-lucide="activity"></i>Traces</a>
+      <a href="/eval" class="side-link"><i data-lucide="flask-conical"></i>Evaluation</a>
+    </nav>
+  </div>
+  <div class="sidebar-foot">
+    <span id="api-status" class="api-status" data-state="pending"><span class="api-dot"></span><span id="api-status-text">Checking API…</span></span>
+    <span>Synthetic data only · internal demo</span>
+  </div>
+</aside>
+<div id="sidebar-scrim" class="sidebar-scrim"></div>
+<div class="page-col">
+<header class="page-bar">
+  <button id="sidebar-toggle" type="button" class="icon-btn is-round" aria-controls="sidebar" aria-expanded="true" title="Show the sidebar">
+    <i data-lucide="panel-left"></i><span class="sr-only">Show the sidebar</span>
+  </button>
+  <a href="/" class="page-bar-brand" aria-label="GENOME service agent console, overview">
+    <span class="logo-mark"><i data-lucide="landmark"></i></span><span class="text-[15px] font-bold tracking-tight">GENOME</span>
+  </a>
+  <a href="/chat#ask" data-ask class="btn btn-primary page-bar-cta">Ask the agent<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></a>
+</header>
+
+<!-- ============ Hero ============ -->
+<header class="hero">
+  <svg class="hero-deco" viewBox="0 0 760 760" fill="none" aria-hidden="true">
+    <circle cx="380" cy="380" r="150" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="232" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="314" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="374" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 10"/>
+  </svg>
+  <div class="max-w-[1440px] mx-auto px-6">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-10 items-center">
+      <div class="xl:col-span-7 min-w-0">
+        <span class="eyebrow hero-fade" style="animation-delay:0s"><span class="eyebrow-dot"></span>Internal demo · synthetic data only</span>
+        <h1 class="hero-title mt-6">
+          <span class="block">
+            <span class="hero-word" style="animation-delay:.1s">Grounded</span>
+            <span class="hero-word" style="animation-delay:.2s">Service</span>
+            <span class="hero-word" style="animation-delay:.3s">Agent</span>
+          </span>
+          <span class="block">
+            <span class="hero-word" style="animation-delay:.4s">for</span>
+            <span class="hero-word accent" style="animation-delay:.5s">Banking</span>
+            <span class="hero-word" style="animation-delay:.6s">and</span>
+            <span class="hero-word accent" style="animation-delay:.7s">Financial</span>
+            <span class="hero-word accent" style="animation-delay:.8s">Services</span>
+          </span>
+        </h1>
+        <div class="grad hero-fade mt-6 h-1 w-28 rounded-full" style="animation-delay:.9s"></div>
+        <p class="hero-lede hero-fade mt-6" style="animation-delay:1s">Every answer is retrieved from governed policy, checked against the live account, and released only after each claim passes citation validation. Ask a card-servicing question and watch the pipeline run.</p>
+        <div class="hero-fade mt-8 flex flex-wrap items-center gap-3" style="animation-delay:1.1s">
+          <a href="/chat#ask" class="btn btn-primary">Ask the agent<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></a>
+          <a href="/traces" class="pill-cta">Traces &amp; observability</a>
+          <a href="/eval" class="pill-cta">Evaluation results</a>
+        </div>
+      </div>
+      <div class="card-col xl:col-span-5 min-w-0">
+        <div class="card-stage" role="group" aria-label="Live configuration reported by the API">
+          <article class="case-card c1">
+            <div class="cc-eyebrow"><i data-lucide="library"></i>Policy corpus</div>
+            <div id="hc-docs" class="cc-value">…</div>
+            <div class="cc-label">governed policy documents indexed for retrieval</div>
+            <div id="hc-chunks" class="cc-foot">…</div>
+          </article>
+          <article class="case-card c2">
+            <div class="cc-eyebrow"><i data-lucide="file-code"></i>System prompt</div>
+            <div id="hc-prompt" class="cc-value">…</div>
+            <div class="cc-label">pinned, hashed and stamped on every trace</div>
+            <div class="cc-foot">hash <span id="hc-hash">…</span><br>dense <span id="hc-dense">…</span></div>
+          </article>
+          <article class="case-card c3">
+            <div class="cc-eyebrow"><i data-lucide="cpu"></i>Primary model</div>
+            <div id="hc-model" class="cc-value is-text">…</div>
+            <div class="cc-foot">fallback <span id="hc-fallback">…</span><br>as of <span id="hc-asof">…</span></div>
+            <a href="/traces" class="cc-link">Read the traces<i data-lucide="arrow-right" class="arrow"></i></a>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow hero-fade mt-12" style="animation-delay:1.25s" role="img" aria-label="Request pipeline: retrieval, tools, model, validation, then the answer">
+      <div class="flow-node"><span class="flow-chip">BM25 + dense · RRF</span><span class="flow-vline"></span><span class="flow-pill"><i data-lucide="search"></i>Retrieval</span></div>
+      <div class="flow-link" style="--d:0s"><span class="dot"></span><span class="dot d2"></span></div>
+      <div class="flow-node"><span class="flow-chip">account · policy · SR</span><span class="flow-vline"></span><span class="flow-pill"><i data-lucide="wrench"></i>Tools</span></div>
+      <div class="flow-link" style="--d:.35s"><span class="dot"></span><span class="dot d2"></span></div>
+      <div class="flow-node"><span class="flow-chip">primary → fallback</span><span class="flow-vline"></span><span class="flow-pill"><i data-lucide="sparkles"></i>Model</span></div>
+      <div class="flow-link" style="--d:.7s"><span class="dot"></span><span class="dot d2"></span></div>
+      <div class="flow-node"><span class="flow-chip">every claim cited</span><span class="flow-vline"></span><span class="flow-pill"><i data-lucide="shield-check"></i>Validation</span></div>
+      <div class="flow-link" style="--d:1.05s"><span class="dot"></span><span class="dot d2"></span></div>
+      <div class="flow-node"><span class="flow-chip">released</span><span class="flow-vline"></span><span class="flow-pill is-final"><i data-lucide="flag"></i>Answer</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ Ticker ============ -->
+<div id="ticker" class="ticker">
+  <div id="ticker-track" class="ticker-track">
+    <div class="ticker-copy"><span class="ticker-item">Checking API health<span class="ticker-sep" aria-hidden="true">·</span></span></div>
+  </div>
+</div>
+
+
+<!-- ============ Where to start: one card per page ============ -->
+<main id="main" class="bg-canvas">
+  <section class="max-w-[1440px] mx-auto px-6 pt-16 pb-24" aria-labelledby="explore-title">
+    <div class="section-head reveal-text">
+      <div>
+        <span class="eyebrow"><span class="eyebrow-dot"></span>Three pages, one pipeline</span>
+        <h2 id="explore-title" class="h2 mt-4">Where To <span class="accent">Start</span></h2>
+        <div class="grad mt-5 h-1 w-20 rounded-full"></div>
+      </div>
+      <p class="section-desc">Each page does one job. Ask a question on Agent chat, follow what happened on Traces, then check overall quality on Evaluation.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="reveal-text" style="transition-delay:0s">
+        <a href="/chat" class="explore-card">
+          <div class="flex items-center justify-between"><span class="explore-num">01</span><span class="explore-icon"><i data-lucide="message-square"></i></span></div>
+          <h3 class="explore-title">Agent chat</h3>
+          <p class="explore-desc">Ask a card-servicing question as a customer and watch every pipeline stage run live.</p>
+          <ul class="explore-list"><li>Quick scenarios and failure drills</li><li>Live pipeline: retrieval, tools, model, validation</li><li>Validated claims with clickable citations</li></ul>
+          <span class="explore-cta">Open agent chat<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></span>
+        </a>
+      </div>
+      <div class="reveal-text" style="transition-delay:0.1s">
+        <a href="/traces" class="explore-card">
+          <div class="flex items-center justify-between"><span class="explore-num">02</span><span class="explore-icon"><i data-lucide="activity"></i></span></div>
+          <h3 class="explore-title">Traces &amp; observability</h3>
+          <p class="explore-desc">The full record of each request: what was retrieved, which tools ran, what each model call cost.</p>
+          <ul class="explore-list"><li>Latency, cost and fallback metrics</li><li>Per-stage latency breakdown</li><li>Retrieval scores, tool calls and model calls</li></ul>
+          <span class="explore-cta">Open traces<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></span>
+        </a>
+      </div>
+      <div class="reveal-text" style="transition-delay:0.2s">
+        <a href="/eval" class="explore-card">
+          <div class="flex items-center justify-between"><span class="explore-num">03</span><span class="explore-icon"><i data-lucide="flask-conical"></i></span></div>
+          <h3 class="explore-title">Evaluation results</h3>
+          <p class="explore-desc">The offline test suite: how often the agent behaves as expected, and where it does not.</p>
+          <ul class="explore-list"><li>Pass rate overall and by category</li><li>Filter cases by result, category or text</li><li>Per-case checks, answer and trace</li></ul>
+          <span class="explore-cta">Open evaluation<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Footer (same on every page) ============ -->
+<footer class="site-footer">
+  <div class="grad h-1"></div>
+  <div class="max-w-[1440px] mx-auto footer-inner">
+    <div class="grid md:grid-cols-2 gap-12">
+      <div>
+        <a href="/" class="inline-flex items-center gap-3" aria-label="GENOME service agent console, overview">
+          <span class="logo-mark"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+          <span class="text-[17px] font-bold tracking-tight">GENOME</span>
+        </a>
+        <p class="mt-6 text-[26px] leading-snug font-bold tracking-tight max-w-[22ch]">Grounded answers, <span class="accent">validated</span> before release.</p>
+        <p class="mt-4 text-sm leading-relaxed text-[#7d7d7d] max-w-[52ch]">Answers to card-servicing questions, grounded in governed policy and live account data. Internal demo · synthetic data only.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-10 md:justify-self-end">
+        <div>
+          <div class="footer-head">Console</div>
+          <ul class="mt-4 space-y-3">
+            <li><a href="/" class="footer-link">Overview</a></li>
+            <li><a href="/chat" class="footer-link">Agent chat</a></li>
+            <li><a href="/traces" class="footer-link">Traces &amp; observability</a></li>
+            <li><a href="/eval" class="footer-link">Evaluation results</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-head">API</div>
+          <ul class="mt-4 space-y-3">
+            <li><a href="/docs" target="_blank" rel="noopener" class="footer-link">OpenAPI docs</a></li>
+            <li><a href="/api/health" target="_blank" rel="noopener" class="footer-link">Health</a></li>
+            <li><a href="/api/metrics" target="_blank" rel="noopener" class="footer-link">Metrics</a></li>
+            <li><a href="/api/eval" target="_blank" rel="noopener" class="footer-link">Eval results JSON</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="mt-16 pt-6 border-t border-black/[.08] flex flex-wrap justify-between gap-3 text-xs text-slate-500">
+      <span>GENOME service agent console · internal demo</span>
+      <span id="footer-build" class="font-mono">…</span>
+    </div>
+  </div>
+</footer>
+</div>
+</div>
+
+<div id="toasts" class="fixed bottom-4 right-4 z-[60] space-y-2 w-80"></div>
+
+<script src="/static/js/core.js"></script>
+</body>
+</html>

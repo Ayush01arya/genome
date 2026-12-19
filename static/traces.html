@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traces · GENOME service agent console</title>
+<meta name="description" content="Per-request traces, latency, cost and fallback metrics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231b2955'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='%23cddd00'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/static/js/tw-config.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="font-sans antialiased min-h-screen" data-page="traces">
+
+<!-- ============ App frame: sidebar navigation (same on every page) + the page ============ -->
+<div id="app" class="app-frame is-doc">
+<aside id="sidebar" class="sidebar" aria-label="Console navigation">
+  <div class="sidebar-head">
+    <a href="/" class="sidebar-brand" aria-label="GENOME service agent console, overview">
+      <span class="logo-mark"><i data-lucide="landmark"></i></span>
+      <span class="leading-tight min-w-0">
+        <span class="block text-[15px] font-bold tracking-tight">GENOME</span>
+        <span class="block text-[11px] text-slate-500 truncate">service agent console</span>
+      </span>
+    </a>
+    <button id="sidebar-close" type="button" class="icon-btn is-round" aria-controls="sidebar" title="Hide the sidebar">
+      <i data-lucide="panel-left-close"></i><span class="sr-only">Hide the sidebar</span>
+    </button>
+  </div>
+  <div class="sidebar-body">
+    <a href="/chat#ask" class="side-new"><i data-lucide="message-square-plus"></i>Ask the agent</a>
+    <nav aria-label="Primary">
+      <p class="side-label">Console</p>
+      <a href="/" class="side-link"><i data-lucide="layout-grid"></i>Overview</a>
+      <a href="/chat" class="side-link"><i data-lucide="message-square"></i>Agent chat</a>
+      <a href="/traces" class="side-link" aria-current="page"><i data-lucide="activity"></i>Traces</a>
+      <a href="/eval" class="side-link"><i data-lucide="flask-conical"></i>Evaluation</a>
+    </nav>
+  </div>
+  <div class="sidebar-foot">
+    <span id="api-status" class="api-status" data-state="pending"><span class="api-dot"></span><span id="api-status-text">Checking API…</span></span>
+    <span>Synthetic data only · internal demo</span>
+  </div>
+</aside>
+<div id="sidebar-scrim" class="sidebar-scrim"></div>
+<div class="page-col">
+<header class="page-bar">
+  <button id="sidebar-toggle" type="button" class="icon-btn is-round" aria-controls="sidebar" aria-expanded="true" title="Show the sidebar">
+    <i data-lucide="panel-left"></i><span class="sr-only">Show the sidebar</span>
+  </button>
+  <a href="/" class="page-bar-brand" aria-label="GENOME service agent console, overview">
+    <span class="logo-mark"><i data-lucide="landmark"></i></span><span class="text-[15px] font-bold tracking-tight">GENOME</span>
+  </a>
+  <a href="/chat#ask" data-ask class="btn btn-primary page-bar-cta">Ask the agent<i data-lucide="arrow-right" class="arrow w-4 h-4"></i></a>
+</header>
+
+<!-- ============ Page header ============ -->
+<header class="page-head">
+  <svg class="hero-deco" viewBox="0 0 760 760" fill="none" aria-hidden="true">
+    <circle cx="380" cy="380" r="150" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="232" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="314" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="380" cy="380" r="374" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 10"/>
+  </svg>
+  <div class="max-w-[1440px] mx-auto px-6">
+    <nav class="crumbs hero-fade" style="animation-delay:0s" aria-label="Breadcrumb"><a href="/">Overview</a><i data-lucide="chevron-right"></i><span aria-current="page">Traces</span></nav>
+    <div class="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <div class="min-w-0">
+        <span class="eyebrow hero-fade" style="animation-delay:.05s"><span class="eyebrow-dot"></span>Step 02 · Traces</span>
+        <h1 class="page-title mt-4">
+          <span class="hero-word" style="animation-delay:0.10s">Traces</span>
+          <span class="hero-word" style="animation-delay:0.18s">&amp;</span>
+          <span class="hero-word accent" style="animation-delay:0.26s">Observability</span>
+        </h1>
+        <div class="grad hero-fade mt-5 h-1 w-20 rounded-full" style="animation-delay:.5s"></div>
+      </div>
+      <div class="hero-fade flex flex-wrap items-end gap-4" style="animation-delay:.55s">
+        <p class="section-desc">The last 100 requests, newest first. Metrics cover up to the last 500.</p>
+        <button id="traces-refresh" type="button" class="btn btn-ghost"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Refresh</button>
+      </div>
+    </div>
+    <ol class="steps hero-fade" style="animation-delay:.65s" aria-label="How to use this page">
+      <li><span><strong>Scan the metrics</strong> for latency, cost, fallbacks and guardrails.</span></li>
+      <li><span><strong>Click a row</strong> to open that request's full trace.</span></li>
+      <li><span><strong>Click a chunk id</strong> to read the policy text it came from.</span></li>
+    </ol>
+  </div>
+</header>
+
+<!-- ============ Workspace ============ -->
+<main id="main" class="bg-canvas">
+  <div class="max-w-[1440px] mx-auto px-6 pt-10 pb-20 space-y-6">
+    <div id="metrics"></div>
+    <div id="traces-table"></div>
+  </div>
+</main>
+
+<!-- ============ Footer (same on every page) ============ -->
+<footer class="site-footer">
+  <div class="grad h-1"></div>
+  <div class="max-w-[1440px] mx-auto footer-inner">
+    <div class="grid md:grid-cols-2 gap-12">
+      <div>
+        <a href="/" class="inline-flex items-center gap-3" aria-label="GENOME service agent console, overview">
+          <span class="logo-mark"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+          <span class="text-[17px] font-bold tracking-tight">GENOME</span>
+        </a>
+        <p class="mt-6 text-[26px] leading-snug font-bold tracking-tight max-w-[22ch]">Grounded answers, <span class="accent">validated</span> before release.</p>
+        <p class="mt-4 text-sm leading-relaxed text-[#7d7d7d] max-w-[52ch]">Answers to card-servicing questions, grounded in governed policy and live account data. Internal demo · synthetic data only.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-10 md:justify-self-end">
+        <div>
+          <div class="footer-head">Console</div>
+          <ul class="mt-4 space-y-3">
+            <li><a href="/" class="footer-link">Overview</a></li>
+            <li><a href="/chat" class="footer-link">Agent chat</a></li>
+            <li><a href="/traces" class="footer-link">Traces &amp; observability</a></li>
+            <li><a href="/eval" class="footer-link">Evaluation results</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-head">API</div>
+          <ul class="mt-4 space-y-3">
+            <li><a href="/docs" target="_blank" rel="noopener" class="footer-link">OpenAPI docs</a></li>
+            <li><a href="/api/health" target="_blank" rel="noopener" class="footer-link">Health</a></li>
+            <li><a href="/api/metrics" target="_blank" rel="noopener" class="footer-link">Metrics</a></li>
+            <li><a href="/api/eval" target="_blank" rel="noopener" class="footer-link">Eval results JSON</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="mt-16 pt-6 border-t border-black/[.08] flex flex-wrap justify-between gap-3 text-xs text-slate-500">
+      <span>GENOME service agent console · internal demo</span>
+      <span id="footer-build" class="font-mono">…</span>
+    </div>
+  </div>
+</footer>
+</div>
+</div>
+
+<!-- Policy / citation drawer -->
+<div id="drawer" class="fixed inset-0 z-50 hidden">
+  <div id="drawer-backdrop" class="absolute inset-0 bg-black/30"></div>
+  <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-2xl flex flex-col">
+    <div class="relative bg-navy text-white px-6 py-5 flex items-start justify-between gap-3">
+      <div class="min-w-0"><div id="drawer-title" class="font-bold truncate"></div><div id="drawer-sub" class="text-xs text-white/75 mt-1"></div></div>
+      <button id="drawer-close" type="button" class="rounded-[2px] p-1 hover:bg-white/15 transition-colors" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="absolute inset-x-0 bottom-0 h-1 grad"></div>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+  </aside>
+</div>
+<div id="toasts" class="fixed bottom-4 right-4 z-[60] space-y-2 w-80"></div>
+
+<script src="/static/js/core.js"></script>
+<script src="/static/js/traces.js"></script>
+</body>
+</html>

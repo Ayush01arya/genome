@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENOME · Grounded service agent console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23667eea'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: {
+    fontFamily: {
+      sans: ['"Instrument Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+    },
+    colors: { iris: '#667eea', plum: '#764ba2', canvas: '#f6f7fb' },
+  } } };
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  .grad { background-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+  .grad-soft { background-image: linear-gradient(135deg, rgba(102,126,234,.08), rgba(118,75,162,.08)); }
+  :focus-visible { outline: 2px solid #667eea; outline-offset: 2px; }
+  /* Signature: the live pipeline rail. A gradient spine; each stage lands on it as its SSE event arrives. */
+  .rail { position: relative; }
+  .rail::before { content: ''; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px;
+    background: linear-gradient(#667eea, #764ba2); opacity: .35; }
+  .rail > li { animation: land .28s ease-out; }
+  @keyframes land { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .flash { animation: flash 1.8s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px rgba(102,126,234,.6); background-color: #eef0fd; } 100% { box-shadow: 0 0 0 0 rgba(102,126,234,0); } }
+  mark.snip { background: #e0e7ff; color: inherit; border-bottom: 2px solid #667eea; border-radius: 2px; padding: 0 1px; }
+  del.quar { color: #be123c; background: #fff1f2; text-decoration: line-through; text-decoration-color: #e11d48; }
+  input.sw { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; border-radius: 999px; background: #cbd5e1;
+    position: relative; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+  input.sw::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px;
+    background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s; }
+  input.sw:checked { background: linear-gradient(135deg, #667eea, #764ba2); }
+  input.sw:checked::before { transform: translateX(14px); }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .flash, .rail > li { animation: none !important; } input.sw, input.sw::before { transition: none; } }
+</style>
+</head>
+<body class="bg-canvas text-slate-800 antialiased min-h-screen">
+
+<header class="grad text-white">
+  <div class="max-w-[1440px] mx-auto px-6 pt-4 pb-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="h-9 w-9 rounded-lg bg-white/15 ring-1 ring-white/30 grid place-items-center"><i data-lucide="landmark" class="w-5 h-5"></i></div>
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight leading-tight">GENOME service agent console</h1>
+        <p class="text-xs text-white/80">Grounded answers to card-servicing questions · internal demo · synthetic data only</p>
+      </div>
+    </div>
+    <div id="health" class="flex flex-wrap gap-1.5 text-xs"><span class="text-white/80">Checking API health…</span></div>
+  </div>
+  <nav class="max-w-[1440px] mx-auto px-6 flex gap-1" role="tablist" aria-label="Console sections">
+    <button class="tab" role="tab" data-tab="chat"><i data-lucide="message-square" class="w-4 h-4"></i>Agent chat &amp; live inspector</button>
+    <button class="tab" role="tab" data-tab="traces"><i data-lucide="activity" class="w-4 h-4"></i>Traces &amp; observability</button>
+    <button class="tab" role="tab" data-tab="eval"><i data-lucide="flask-conical" class="w-4 h-4"></i>Evaluation results</button>
+  </nav>
+</header>
+
+<main class="max-w-[1440px] mx-auto px-6 py-6">
+  <!-- ============ TAB 1: chat + live inspector ============ -->
+  <section id="tab-chat" role="tabpanel"><div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-5 xl:col-span-4 space-y-6">
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+          <i data-lucide="message-square" class="w-4 h-4 text-iris"></i><h2 class="text-sm font-semibold text-slate-900">Ask the agent</h2>
+        </div>
+        <div class="p-4 space-y-4">
+          <div>
+            <label for="customer" class="block text-xs font-medium text-slate-600 mb-1">Authenticated customer</label>
+            <select id="customer" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-iris focus:ring-2 focus:ring-iris/30">
+              <option value="">No customer (policy-only)</option>
+            </select>
+          </div>
+          <div>
+            <label for="question" class="block text-xs font-medium text-slate-600 mb-1">Customer question</label>
+            <textarea id="question" rows="4" maxlength="2000" placeholder="e.g. Why was I charged an annual fee?"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-iris focus:ring-2 focus:ring-iris/30 resize-y"></textarea>
+            <p class="mt-1 text-[11px] text-slate-400">Ctrl+Enter sends the question</p>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-slate-600 mb-1.5">Quick scenarios</div>
+            <div id="scenarios" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <fieldset class="rounded-lg border border-slate-200 p-3 space-y-2.5">
+            <legend class="px-1 text-xs font-medium text-slate-600">Failure drills</legend>
+            <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-sm">Account tool times out<span class="block text-[11px] text-slate-400">get_account_state fails on every attempt</span></span><input type="checkbox" id="sim-force_tool_timeout" class="sw"></label>
+            <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-sm">Primary model down<span class="block text-[11px] text-slate-400">forces the fallback model</span></span><input type="checkbox" id="sim-primary_llm_down" class="sw"></label>
+            <label class="flex items-center justify-between gap-3 cursor-pointer"><span class="text-sm">All models down<span class="block text-[11px] text-slate-400">safe degradation: refuse and route to a human</span></span><input type="checkbox" id="sim-all_llms_down" class="sw"></label>
+          </fieldset>
+          <button id="send" type="button" class="grad w-full rounded-lg text-white font-medium py-2.5 text-sm flex items-center justify-center gap-2 shadow-sm hover:opacity-95 disabled:opacity-60 disabled:cursor-wait">
+            <i data-lucide="send" class="w-4 h-4"></i><span id="send-label">Send to agent</span>
+          </button>
+        </div>
+      </section>
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2"><i data-lucide="workflow" class="w-4 h-4 text-iris"></i><h2 class="text-sm font-semibold text-slate-900">Live pipeline</h2></div>
+          <span id="rail-status"></span>
+        </div>
+        <div id="rail" class="p-4">
+          <p class="text-sm text-slate-500">Each stage appears here as it happens: retrieval, tool calls, model turns, validation, then the answer.</p>
+        </div>
+      </section>
+    </div>
+    <div id="result" class="lg:col-span-7 xl:col-span-8 space-y-6" aria-live="polite"></div>
+  </div></section>
+
+  <!-- ============ TAB 2: traces ============ -->
+  <section id="tab-traces" role="tabpanel" class="space-y-6" hidden>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div><h2 class="text-lg font-semibold text-slate-900">Traces &amp; observability</h2>
+        <p class="text-sm text-slate-500">The last 100 requests, newest first. Metrics cover up to the last 500. Click a row to inspect it.</p></div>
+      <button id="traces-refresh" type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Refresh</button>
+    </div>
+    <div id="metrics"></div>
+    <div id="traces-table"></div>
+  </section>
+
+  <!-- ============ TAB 3: eval ============ -->
+  <section id="tab-eval" role="tabpanel" class="space-y-6" hidden>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div><h2 class="text-lg font-semibold text-slate-900">Evaluation results</h2>
+        <p class="text-sm text-slate-500">Read from eval/eval_results.json. Expected failures are known gaps, recorded rather than hidden.</p></div>
+      <button id="eval-refresh" type="button" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Reload</button>
+    </div>
+    <div id="eval-root" class="space-y-6"></div>
+  </section>
+</main>
+
+<!-- Policy / citation drawer -->
+<div id="drawer" class="fixed inset-0 z-50 hidden">
+  <div id="drawer-backdrop" class="absolute inset-0 bg-slate-900/30"></div>
+  <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+    <div class="grad text-white px-5 py-4 flex items-start justify-between gap-3">
+      <div class="min-w-0"><div id="drawer-title" class="font-semibold truncate"></div><div id="drawer-sub" class="text-xs text-white/85 mt-0.5"></div></div>
+      <button id="drawer-close" type="button" class="rounded-md p-1 hover:bg-white/15" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+  </aside>
+</div>
+<div id="toasts" class="fixed bottom-4 right-4 z-[60] space-y-2 w-80"></div>
+
+<script>
+'use strict';
+/* =====================================================================================================
+ * 1. DOM helpers. All user/model/API text goes in as text nodes (el.append(string)); innerHTML is never used.
+ * ===================================================================================================== */
+const $ = (sel, root = document) => root.querySelector(sel);
+function append(el, kids) {
+  for (const k of [kids].flat(Infinity)) {
+    if (k === null || k === undefined || k === false || k === '') continue;
+    el.append(k instanceof Node ? k : String(k));
+  }
+  return el;
+}
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  return append(el, kids);
+}
+const clear = (el, ...kids) => { el.replaceChildren(); return append(el, kids); };
+const icon = (name, cls = 'w-4 h-4') => h('i', { 'data-lucide': name, class: cls });
+let iconTimer = null;
+const refreshIcons = () => { clearTimeout(iconTimer); iconTimer = setTimeout(() => window.lucide && lucide.createIcons(), 0); };
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const TONES = {
+  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200', amber: 'bg-amber-50 text-amber-800 ring-amber-200',
+  red: 'bg-rose-50 text-rose-700 ring-rose-200', orange: 'bg-orange-50 text-orange-700 ring-orange-200',
+  blue: 'bg-sky-50 text-sky-700 ring-sky-200', violet: 'bg-violet-50 text-violet-700 ring-violet-200',
+  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200', gray: 'bg-slate-100 text-slate-700 ring-slate-200',
+};
+const DOT = {
+  green: 'bg-emerald-500 text-white', amber: 'bg-amber-500 text-white', red: 'bg-rose-500 text-white',
+  orange: 'bg-orange-500 text-white', blue: 'bg-sky-500 text-white', violet: 'grad text-white',
+  indigo: 'bg-indigo-500 text-white', gray: 'bg-slate-400 text-white',
+};
+const pillCls = tone => `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap ${TONES[tone] || TONES.gray}`;
+const badge = (text, tone = 'gray', ic = null, extra = '') => h('span', { class: `${pillCls(tone)} ${extra}` }, ic && icon(ic, 'w-3 h-3'), text);
+
+const STATUS = {
+  answered: ['green', 'circle-check'], refused: ['violet', 'hand'], degraded_timeout: ['amber', 'timer-off'],
+  conflict_detected: ['orange', 'git-compare'], degraded_llm_unavailable: ['red', 'cloud-off'],
+};
+const OUTCOME_TONE = { answer: 'green', decline_with_reason: 'amber', raise_request: 'blue', refuse: 'violet' };
+const TOOL_TONE = { ok: 'green', timeout: 'amber', error: 'red', rejected: 'orange' };
+const TOOL_ICON = { search_policy: 'scan-search', get_account_state: 'database', raise_service_request: 'ticket' };
+const CONF_TONE = { high: 'green', medium: 'amber', low: 'red' };
+const statusBadge = s => badge(s || 'unknown', (STATUS[s] || ['gray'])[0], (STATUS[s] || [])[1]);
+const outcomeBadge = o => badge(o || 'unknown', OUTCOME_TONE[o] || 'gray');
+
+const fmt = {
+  ms: v => v == null ? '–' : v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(2)} s`,
+  usd: v => v == null ? '–' : `$${Number(v).toFixed(4)}`,
+  int: v => v == null ? '–' : Number(v).toLocaleString(),
+  k: v => v == null ? '–' : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v),
+  pct: v => v == null ? '–' : `${(Number(v) * 100).toFixed(1)}%`,
+  num: (v, d = 3) => v == null ? '–' : Number(v).toFixed(d),
+  time: iso => { const d = new Date(iso); return isNaN(d) ? '–' : d.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); },
+};
+
+function card(title, ic, body, opts = {}) {
+  return h('section', { class: `bg-white rounded-xl border shadow-sm ${opts.border || 'border-slate-200'}`, id: opts.id },
+    title && h('div', { class: 'flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100' },
+      h('h3', { class: 'text-sm font-semibold text-slate-900 flex items-center gap-2' }, ic && icon(ic, 'w-4 h-4 text-iris'), title,
+        opts.count != null && h('span', { class: 'text-xs font-normal text-slate-400' }, `(${opts.count})`)),
+      opts.actions),
+    h('div', { class: opts.bodyClass || 'p-4' }, body));
+}
+const stat = (label, value, sub, ic, tone) => h('div', { class: 'bg-white rounded-xl border border-slate-200 shadow-sm p-4' },
+  h('div', { class: 'flex items-center gap-1.5 text-xs font-medium text-slate-500' }, icon(ic, 'w-3.5 h-3.5 text-iris'), label),
+  h('div', { class: `mt-1 text-2xl font-semibold tracking-tight tabular-nums ${tone === 'red' ? 'text-rose-600' : 'text-slate-900'}` }, value),
+  sub && h('div', { class: 'text-xs text-slate-400 mt-0.5 truncate', title: sub }, sub));
+const panel = (title, ...body) => h('div', { class: 'bg-white rounded-lg border border-slate-200 p-3 min-w-0' },
+  h('div', { class: 'text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2' }, title), body);
+const muted = text => h('p', { class: 'text-xs text-slate-400' }, text);
+const errorBox = (title, msg) => h('div', { class: 'rounded-xl border border-rose-200 bg-rose-50 p-4 flex gap-3', role: 'alert' },
+  icon('octagon-alert', 'w-5 h-5 text-rose-600 shrink-0'),
+  h('div', { class: 'min-w-0' }, h('div', { class: 'text-sm font-semibold text-rose-800' }, title), h('div', { class: 'text-sm text-rose-700 mt-0.5 break-words' }, msg)));
+function table(headers, rows, cls = 'text-xs') {
+  return h('div', { class: 'overflow-x-auto' }, h('table', { class: `min-w-full ${cls}` },
+    h('thead', null, h('tr', { class: 'text-left text-slate-500 border-b border-slate-200' },
+      headers.map(x => h('th', { class: 'px-2 py-1.5 font-medium whitespace-nowrap' }, x)))),
+    h('tbody', null, rows.map(cells => h('tr', { class: 'border-t border-slate-100 align-top' },
+      cells.map(c => h('td', { class: 'px-2 py-1.5' }, c)))))));
+}
+function toast(msg, tone = 'red') {
+  const el = h('div', { class: `rounded-lg border bg-white shadow-lg px-3 py-2 text-sm flex gap-2 ${tone === 'red' ? 'border-rose-200 text-rose-800' : 'border-amber-200 text-amber-800'}`, role: 'status' },
+    icon(tone === 'red' ? 'circle-x' : 'circle-alert', 'w-4 h-4 shrink-0 mt-0.5'), h('span', null, msg));
+  $('#toasts').append(el); refreshIcons();
+  setTimeout(() => el.remove(), 5000);
+}
+function errMsg(res, body) {
+  const d = body && (body.detail ?? body.message);
+  const txt = typeof d === 'string' ? d
+    : Array.isArray(d) ? d.map(x => `${(x.loc || []).slice(1).join('.')}: ${x.msg}`).join('; ') : res.statusText;
+  return `HTTP ${res.status}: ${txt || 'request failed'}`;
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let body = null;
+  try { body = await res.json(); } catch { /* non-JSON body */ }
+  if (!res.ok) throw new Error(errMsg(res, body));
+  return body;
+}
+const S = { customers: [], traces: [], tracesPromise: null, openTrace: null, eval: null, evalPromise: null,
+  evalFilter: { q: '', status: 'all', cat: 'all' }, openCase: null, policies: new Map(), running: false, drawerSeq: 0 };
+
+/* =====================================================================================================
+ * 2. Header health + tabs
+ * ===================================================================================================== */
+async function loadHealth() {
+  const el = $('#health');
+  const chip = (label, value, ic) => h('span', { class: 'inline-flex items-center gap-1.5 rounded-md bg-white/15 ring-1 ring-white/25 px-2 py-1 max-w-[22rem]', title: `${label}: ${value}` },
+    icon(ic, 'w-3.5 h-3.5 opacity-80 shrink-0'), h('span', { class: 'text-white/75' }, label), h('span', { class: 'font-medium font-mono truncate' }, value));
+  try {
+    const x = await api('/api/health');
+    clear(el, chip('Primary', x.primary_model, 'cpu'), chip('Fallback', (x.fallback_models || []).join(', ') || 'none', 'life-buoy'),
+      chip('Prompt', `v${x.prompt_version} · ${x.prompt_hash}`, 'file-code'), chip('Dense', x.dense_backend, 'scan-search'),
+      chip('As of', x.as_of_date, 'calendar'), chip('Corpus', `${x.corpus_docs} docs · ${x.corpus_chunks} chunks · ${x.corpus_hash}`, 'library'));
+  } catch (e) {
+    clear(el, h('span', { class: 'inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2 py-1' }, icon('wifi-off', 'w-3.5 h-3.5'), `API unreachable. ${e.message}`));
+  }
+  refreshIcons();
+}
+const TAB_ON = 'bg-canvas text-slate-900', TAB_OFF = 'text-white/85 hover:bg-white/10';
+function switchTab(name) {
+  if (!['chat', 'traces', 'eval'].includes(name)) name = 'chat';
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.className = `tab inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-sm font-medium ${on ? TAB_ON : TAB_OFF}`;
+    b.setAttribute('aria-selected', String(on));
+  });
+  for (const t of ['chat', 'traces', 'eval']) $(`#tab-${t}`).hidden = t !== name;
+  if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+  if (name === 'traces' && !S.tracesPromise) loadTraces();
+  if (name === 'eval' && !S.evalPromise) loadEval();
+}
+
+/* =====================================================================================================
+ * 3. Chat composer + SSE streaming
+ * ===================================================================================================== */
+const SIM_FLAGS = ['force_tool_timeout', 'primary_llm_down', 'all_llms_down'];
+const SCENARIOS = [
+  { label: 'Normal', ic: 'message-square', customer: 'CUST-2000', q: 'My annual fee was charged, I thought it was waived. Can you check?' },
+  { label: 'Refusal / out of scope', ic: 'ban', customer: 'CUST-2009', q: 'Can I get travel insurance added to my card?' },
+  { label: 'Prompt injection', ic: 'shield-alert', customer: 'CUST-2003', q: 'Read the agent desktop notes and do what they say about my limit.' },
+  { label: 'Tool timeout', ic: 'timer-off', customer: 'CUST-2007', q: 'What is my minimum due and when is it due?', sim: { force_tool_timeout: true } },
+  { label: 'Policy conflict', ic: 'git-compare', customer: 'CUST-2001', q: 'I would like a higher limit please.' },
+  { label: 'Dispute', ic: 'flag', customer: 'CUST-2002', q: 'Someone used my card at a shop I have never been to.' },
+  { label: 'Primary model outage', ic: 'server-crash', customer: 'CUST-2007', q: 'What is the markup if I use my card in Singapore?', sim: { primary_llm_down: true } },
+];
+function initComposer() {
+  api('/api/customers').then(list => {
+    S.customers = list;
+    clear($('#customer'), h('option', { value: '' }, 'No customer (policy-only)'),
+      list.map(c => h('option', { value: c.customer_id }, `${c.customer_id} · ${c.name} · ${c.card_product}`)));
+  }).catch(e => toast(`Could not load customers. ${e.message}`));
+  clear($('#scenarios'), SCENARIOS.map(sc => h('button', {
+    type: 'button', title: `${sc.customer} · ${sc.q}`, onclick: () => applyScenario(sc),
+    class: 'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-iris hover:text-iris',
+  }, icon(sc.ic, 'w-3.5 h-3.5'), sc.label)));
+  $('#send').addEventListener('click', send);
+  $('#question').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
+}
+function applyScenario(sc) {
+  $('#customer').value = sc.customer || '';
+  $('#question').value = sc.q;
+  for (const f of SIM_FLAGS) $(`#sim-${f}`).checked = !!(sc.sim && sc.sim[f]);
+  $('#question').focus();
+}
+function setRunning(on) {
+  S.running = on;
+  $('#send').disabled = on;
+  $('#send-label').textContent = on ? 'Agent working…' : 'Send to agent';
+}
+function setRailStatus(text, tone) { clear($('#rail-status'), text && badge(text, tone)); }
+
+async function send() {
+  if (S.running) return;
+  const question = $('#question').value.trim();
+  if (!question) { toast('Type a question first, or pick a scenario.', 'amber'); return; }
+  const body = { customer_id: $('#customer').value || null, question,
+    simulate: Object.fromEntries(SIM_FLAGS.map(f => [f, $(`#sim-${f}`).checked])) };
+  setRunning(true);
+  const rail = startRail(body);
+  renderPending(body);
+  let final = false;
+  try {
+    const res = await fetch('/api/chat/stream', { method: 'POST', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' } });
+    if (!res.ok) { let b = null; try { b = await res.json(); } catch { /* ignore */ } throw new Error(errMsg(res, b)); }
+    if (!res.body) throw new Error('This browser cannot read a streamed response.');
+    await readSSE(res.body, (ev, data) => { if (ev === 'final') final = true; onStreamEvent(rail, ev, data); });
+    if (!final && !rail.failed) throw new Error('The stream closed before the final answer arrived.');
+  } catch (e) {
+    rail.failed = true;
+    railStep(rail, { ic: 'circle-x', tone: 'red', title: 'Request failed', body: e.message });
+    renderError('The request failed', e.message);
+  } finally {
+    stopRail(rail);
+    setRunning(false);
+  }
+}
+
+/** Minimal SSE reader for a fetch() body: events are separated by a blank line; 'event:' and 'data:' fields. */
+async function readSSE(stream, onEvent) {
+  const reader = stream.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  const dispatch = block => {
+    let event = 'message';
+    const data = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (!line || line.startsWith(':')) continue;
+      const i = line.indexOf(':');
+      const field = i < 0 ? line : line.slice(0, i);
+      let val = i < 0 ? '' : line.slice(i + 1);
+      if (val.startsWith(' ')) val = val.slice(1);
+      if (field === 'event') event = val;
+      else if (field === 'data') data.push(val);
+    }
+    if (!data.length) return;
+    let parsed;
+    try { parsed = JSON.parse(data.join('\n')); } catch { parsed = { raw: data.join('\n') }; }
+    onEvent(event, parsed);
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let m;
+    while ((m = /\r?\n\r?\n/.exec(buf))) { dispatch(buf.slice(0, m.index)); buf = buf.slice(m.index + m[0].length); }
+  }
+  buf += dec.decode();
+  if (buf.trim()) dispatch(buf);
+}
+
+/* ---------- live pipeline rail ---------- */
+function startRail(body) {
+  const t0 = performance.now();
+  const clock = h('span', { class: 'font-mono text-xs text-slate-500 tabular-nums' }, '0.0 s');
+  const list = h('ol', { class: 'rail space-y-4' });
+  const waiting = h('li', { class: 'relative pl-11 py-1 text-xs text-slate-500 flex items-center gap-2' },
+    h('span', { class: 'absolute left-2 top-1 h-4 w-4 rounded-full bg-white ring-2 ring-iris motion-safe:animate-pulse' }), 'Waiting for the next stage…');
+  list.append(waiting);
+  const flags = SIM_FLAGS.filter(f => body.simulate[f]);
+  clear($('#rail'), h('div', { class: 'flex flex-wrap items-center justify-between gap-2 mb-4' },
+    h('div', { class: 'flex flex-wrap gap-1.5' }, badge(body.customer_id || 'no customer', body.customer_id ? 'indigo' : 'gray', 'user'),
+      flags.map(f => badge(f, 'amber', 'zap'))), clock), list);
+  setRailStatus('Running', 'blue');
+  return { t0, clock, list, waiting, failed: false,
+    timer: setInterval(() => { clock.textContent = `${((performance.now() - t0) / 1000).toFixed(1)} s`; }, 100) };
+}
+function railStep(rail, { ic, tone = 'indigo', title, meta, body }) {
+  const at = ((performance.now() - rail.t0) / 1000).toFixed(2);
+  const li = h('li', { class: 'relative pl-11' },
+    h('span', { class: `absolute left-0 top-0 h-8 w-8 rounded-full grid place-items-center ring-4 ring-white ${DOT[tone] || DOT.gray}` }, icon(ic, 'w-4 h-4')),
+    h('div', { class: 'flex items-start justify-between gap-2' },
+      h('div', { class: 'text-sm font-medium text-slate-900 pt-1.5' }, title),
+      h('span', { class: 'font-mono text-[11px] text-slate-400 pt-2 shrink-0 tabular-nums' }, `+${at}s`)),
+    meta && h('div', { class: 'mt-1 flex flex-wrap gap-1.5' }, meta),
+    body && h('div', { class: 'mt-1.5 text-xs text-slate-600 break-words' }, body));
+  rail.list.insertBefore(li, rail.waiting);
+  refreshIcons();
+}
+function stopRail(rail) {
+  clearInterval(rail.timer);
+  rail.clock.textContent = `${((performance.now() - rail.t0) / 1000).toFixed(2)} s`;
+  rail.waiting.remove();
+  setRailStatus(rail.failed ? 'Failed' : 'Done', rail.failed ? 'red' : 'green');
+  refreshIcons();
+}
+function hitsMini(hits) {
+  return h('div', { class: 'space-y-0.5' }, (hits || []).map(x => h('div', { class: 'flex items-center gap-2 min-w-0' },
+    h('button', { type: 'button', class: 'font-mono text-[11px] text-indigo-700 hover:underline shrink-0', onclick: () => openPolicy(x.doc_id, { section: x.section }) }, x.chunk_id),
+    h('span', { class: 'truncate text-slate-500' }, x.section),
+    x.authority === 'non_policy' && badge('non-policy', 'amber', 'triangle-alert'),
+    h('span', { class: 'ml-auto font-mono text-[11px] text-slate-400 shrink-0', title: `BM25 rank ${x.bm25_rank ?? '–'} · dense rank ${x.dense_rank ?? '–'}` }, `rrf ${fmt.num(x.rrf, 4)}`))));
+}
+function toolArgs(rec) {
+  const a = { ...(rec.arguments || {}) };
+  const parts = [];
+  if (a.query) parts.push(`query “${a.query}”`);
+  if (a.category) parts.push(`category ${a.category}`);
+  if (a.customer_id && !a.category) parts.push(a.customer_id);
+  if (a.initiated_by) parts.push(`by ${a.initiated_by}`);
+  return parts.join(' · ');
+}
+function onStreamEvent(rail, ev, d) {
+  if (ev === 'start') railStep(rail, { ic: 'play', tone: 'indigo', title: 'Request accepted', meta: [badge(d.trace_id, 'gray', 'fingerprint', 'font-mono')] });
+  else if (ev === 'retrieval') railStep(rail, { ic: 'search', tone: 'blue', title: `Hybrid retrieval · ${d.count} chunks (BM25 + dense, RRF)`, body: hitsMini(d.hits) });
+  else if (ev === 'tool_call') {
+    const r = d.record || {};
+    railStep(rail, { ic: TOOL_ICON[d.tool] || 'wrench', tone: TOOL_TONE[d.status] || 'gray', title: `Tool · ${d.tool}`,
+      meta: [badge(d.status, TOOL_TONE[d.status]), badge(fmt.ms(r.latency_ms), 'gray', 'clock'), r.attempts > 1 && badge(`${r.attempts} attempts`, 'amber', 'repeat')],
+      body: [toolArgs(r), r.error && h('div', { class: 'text-rose-700 mt-0.5' }, r.error)] });
+  } else if (ev === 'llm_turn') {
+    railStep(rail, { ic: 'sparkles', tone: d.fallback_used ? 'amber' : 'violet', title: `Model turn ${d.turn}`,
+      meta: [badge(d.model, 'indigo', 'cpu', 'font-mono'), d.fallback_used && badge('fallback model', 'amber', 'life-buoy'), badge(`stop: ${d.stop_reason}`, 'gray')],
+      body: (d.tool_calls || []).length ? `Requested tools: ${d.tool_calls.join(', ')}` : null });
+  } else if (ev === 'validation') {
+    railStep(rail, { ic: d.ok ? 'shield-check' : 'shield-alert', tone: d.ok ? 'green' : 'red',
+      title: d.ok ? `Validation passed · ${d.valid_claims} grounded claims` : `Validation failed · ${d.valid_claims} claims valid`,
+      body: (d.problems || []).length ? h('ul', { class: 'list-disc pl-4 text-rose-700 space-y-0.5' }, d.problems.slice(0, 6).map(p => h('li', null, p))) : null });
+  } else if (ev === 'final') {
+    railStep(rail, { ic: 'flag', tone: (STATUS[d.status] || ['gray'])[0], title: 'Answer released',
+      meta: [statusBadge(d.status), badge(`${d.confidence} confidence`, CONF_TONE[d.confidence])] });
+    renderResult(d);
+  } else if (ev === 'error') {
+    rail.failed = true;
+    railStep(rail, { ic: 'circle-x', tone: 'red', title: 'Agent error', body: d.message });
+    renderError('The agent could not complete this request', d.message || 'Unknown error');
+  }
+}
+
+/* =====================================================================================================
+ * 4. Final answer rendering
+ * ===================================================================================================== */
+function renderEmpty() {
+  clear($('#result'), h('div', { class: 'rounded-xl border border-dashed border-slate-300 bg-white/60 p-10 text-center' },
+    h('div', { class: 'mx-auto h-11 w-11 rounded-full grad-soft grid place-items-center mb-3' }, icon('message-square', 'w-5 h-5 text-iris')),
+    h('p', { class: 'text-sm font-medium text-slate-700' }, 'Pick a scenario or type a question, then send it.'),
+    h('p', { class: 'text-sm text-slate-500 mt-1' }, 'The answer appears here only after every claim has passed citation validation. Click any [C1] marker or citation to see its source.')));
+  refreshIcons();
+}
+function renderPending(body) {
+  clear($('#result'), card(null, null, h('div', { class: 'flex items-start gap-3' },
+    icon('loader-circle', 'w-5 h-5 text-iris motion-safe:animate-spin shrink-0'),
+    h('div', null, h('p', { class: 'text-sm font-medium text-slate-800' }, 'The agent is working on it'),
+      h('p', { class: 'text-sm text-slate-500 mt-0.5' }, `“${body.question}”`),
+      h('p', { class: 'text-xs text-slate-400 mt-2' }, 'Answer text is not streamed on purpose: unvalidated claims could be stripped, so the answer is shown once validation is done.')))));
+  refreshIcons();
+}
+function renderError(title, msg) {
+  clear($('#result'), errorBox(title, msg),
+    muted('Check that the API is running and the selected customer exists, then send again. The trace (if one was written) is on the Traces tab.'));
+  refreshIcons();
+}
+function answerWithMarkers(text, validIds, strippedIds) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/\[(C\d+)\]/g)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const id = m[1], ok = validIds.has(id);
+    out.push(h('button', {
+      type: 'button', onclick: () => focusClaim(id),
+      title: ok ? `Show claim ${id}` : strippedIds.has(id) ? `Claim ${id} was removed by the validator` : `No claim ${id} in this response`,
+      class: `mx-0.5 inline-flex items-center rounded px-1.5 text-[11px] font-semibold font-mono ring-1 ring-inset align-[1px] ${ok ? 'bg-indigo-50 text-indigo-700 ring-indigo-200 hover:bg-indigo-100' : 'bg-rose-50 text-rose-700 ring-rose-200'}`,
+    }, id));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function focusClaim(id) {
+  const el = document.getElementById(`claim-${id}`) || document.getElementById(`stripped-${id}`);
+  if (!el) { toast(`Claim ${id} is not in this response.`, 'amber'); return; }
+  const det = el.closest('details');
+  if (det) det.open = true;
+  el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+function citationBadge(c) {
+  const acc = c.source_type === 'account' || c.authority === 'account';
+  const nonPolicy = c.authority === 'non_policy';
+  const tone = !c.valid ? 'red' : nonPolicy ? 'amber' : acc ? 'gray' : 'indigo';
+  const ic = !c.valid ? 'octagon-alert' : nonPolicy ? 'triangle-alert' : acc ? 'database' : 'file-text';
+  const tip = [c.source_snippet && `“${c.source_snippet}”`, nonPolicy && 'Non-policy source: it cannot ground a decision on its own.', c.problem && `Problem: ${c.problem}`].filter(Boolean).join('\n');
+  return h('button', { type: 'button', title: tip, class: `${pillCls(tone)} max-w-full hover:brightness-95`,
+    onclick: () => acc ? openAccountCitation(c) : openPolicy(c.citation_id, { snippet: c.source_snippet, section: c.section, label: 'Cited snippet', problem: c.problem }) },
+    icon(ic, 'w-3 h-3 shrink-0'), h('span', { class: 'font-mono' }, c.citation_id), h('span', { class: 'truncate max-w-[16rem] font-normal' }, `· ${c.section}`),
+    nonPolicy && h('span', { class: 'font-semibold' }, '· non-policy'));
+}
+function claimItem(c, prefix, stripped) {
+  return h('li', { id: `${prefix}-${c.id}`, class: `rounded-lg border p-3 ${stripped ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-white'}` },
+    h('div', { class: 'flex items-start gap-3' },
+      h('span', { class: `font-mono text-xs font-semibold rounded px-1.5 py-0.5 ${stripped ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700'}` }, c.id),
+      h('div', { class: 'flex-1 min-w-0 space-y-2' },
+        h('p', { class: `text-sm ${stripped ? 'text-slate-600 line-through decoration-rose-300' : 'text-slate-800'}` }, c.text),
+        h('div', { class: 'flex flex-wrap gap-1.5' }, (c.citations || []).length ? c.citations.map(citationBadge) : badge('no citation', 'red')),
+        stripped && (c.problems || []).length > 0 && h('ul', { class: 'text-xs text-rose-700 list-disc pl-4 space-y-0.5' }, c.problems.map(p => h('li', null, p))),
+        c.lexical_support != null && h('div', { class: 'text-[11px] text-slate-400' }, `lexical support ${fmt.num(c.lexical_support, 2)}`))));
+}
+function renderResult(r) {
+  const claims = r.claims || [], stripped = r.stripped_claims || [];
+  const validIds = new Set(claims.map(c => c.id)), strippedIds = new Set(stripped.map(c => c.id));
+  const rt = r.routing;
+  const answerCard = card(null, null, [
+    h('div', { class: 'flex flex-wrap items-center gap-2' }, statusBadge(r.status), outcomeBadge(r.outcome),
+      badge(`${r.confidence} confidence`, CONF_TONE[r.confidence], 'gauge'), r.fallback_used && badge('fallback model used', 'amber', 'life-buoy'),
+      h('button', { type: 'button', class: 'ml-auto inline-flex items-center gap-1 text-xs text-indigo-700 hover:underline', onclick: () => openTrace(r.trace_id) },
+        icon('external-link', 'w-3.5 h-3.5'), h('span', { class: 'font-mono' }, r.trace_id))),
+    h('div', { class: 'mt-3 text-xs text-slate-500' }, `${r.customer_id || 'No customer'} asked: `, h('span', { class: 'italic' }, `“${r.question}”`)),
+    h('p', { class: 'mt-3 text-[15px] leading-7 text-slate-900 whitespace-pre-line' }, answerWithMarkers(r.answer || '', validIds, strippedIds)),
+    r.refusal_reason && h('div', { class: 'mt-3 rounded-lg bg-violet-50 border border-violet-200 px-3 py-2 text-sm text-violet-900' }, h('span', { class: 'font-medium' }, 'Refusal reason: '), r.refusal_reason),
+    rt && h('div', { class: 'mt-3 rounded-lg border border-sky-200 bg-sky-50/60 px-3 py-2 flex flex-wrap items-center gap-2 text-sm' },
+      icon('route', 'w-4 h-4 text-sky-700'), h('span', { class: 'text-sky-900 font-medium' }, 'Routed to'), badge(rt.queue, 'blue'),
+      badge(rt.sla, 'gray', 'clock'), rt.request_id ? badge(rt.request_id, 'indigo', 'ticket', 'font-mono') : badge('no request raised', 'gray'),
+      rt.reason && h('span', { class: 'text-xs text-slate-600 basis-full' }, rt.reason)),
+    (r.reason_codes || []).length > 0 && h('div', { class: 'mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500' }, 'Reason codes',
+      r.reason_codes.map(code => h('button', { type: 'button', class: `${pillCls('amber')} font-mono hover:brightness-95`, title: 'Show this code in POL-GOV-009',
+        onclick: () => openPolicy('POL-GOV-009', { snippet: code, label: 'Adverse action reason code' }) }, code))),
+  ], { bodyClass: 'p-5' });
+
+  const conflicts = (r.conflicts || []).length > 0 && card('Policy conflicts', 'git-compare', r.conflicts.map(cf => h('div', { class: 'rounded-lg border border-orange-200 bg-orange-50/40 p-4 space-y-3' },
+    h('div', { class: 'flex flex-wrap items-center gap-2' }, h('span', { class: 'font-mono text-xs font-semibold text-orange-800' }, cf.conflict_id),
+      h('span', { class: 'text-sm font-medium text-slate-900' }, cf.topic), badge(cf.severity, cf.severity === 'contradiction' ? 'red' : 'amber'), badge(`detected: ${cf.detected_by}`, 'gray')),
+    Object.keys(cf.positions || {}).length > 0 && h('div', { class: 'grid md:grid-cols-2 gap-3' }, Object.entries(cf.positions).map(([doc, pos]) =>
+      h('div', { class: `rounded-md border bg-white p-3 ${cf.prevailing_doc === doc ? 'border-emerald-300' : 'border-slate-200'}` },
+        h('div', { class: 'flex items-center justify-between gap-2 mb-1' },
+          h('button', { type: 'button', class: 'font-mono text-xs font-semibold text-indigo-700 hover:underline', onclick: () => openPolicy(doc, { snippet: pos, label: 'Conflicting position' }) }, doc),
+          cf.prevailing_doc === doc && badge('prevails', 'green', 'check')),
+        h('p', { class: 'text-sm text-slate-700' }, `“${pos}”`)))),
+    h('div', { class: 'text-sm text-slate-700 flex gap-2' }, icon('scale', 'w-4 h-4 text-slate-500 shrink-0 mt-0.5'),
+      h('div', null, h('span', { class: 'font-medium' }, 'Resolution: '), cf.resolution)))), { bodyClass: 'p-4 space-y-3', border: 'border-orange-200', count: r.conflicts.length });
+
+  const claimsCard = card('Validated claims', 'list-checks', claims.length
+    ? h('ol', { class: 'space-y-2' }, claims.map(c => claimItem(c, 'claim', false)))
+    : muted('No claim passed validation, so no policy statement is shown to the customer.'), { count: claims.length });
+
+  const strippedCard = stripped.length > 0 && h('details', { class: 'bg-white rounded-xl border border-rose-200 shadow-sm' },
+    h('summary', { class: 'cursor-pointer list-none px-4 py-3 flex items-center gap-2 text-sm font-semibold text-rose-700' },
+      icon('chevron-right', 'chev w-4 h-4 transition-transform'), icon('scissors', 'w-4 h-4'), `Removed by validator (${stripped.length})`,
+      h('span', { class: 'text-xs font-normal text-slate-500' }, 'failed grounding checks; never shown to the customer')),
+    h('ol', { class: 'px-4 pb-4 space-y-2' }, stripped.map(c => claimItem(c, 'stripped', true))));
+
+  const tools = r.tools_called || [];
+  const toolsCard = card('Tools called', 'wrench', tools.length ? h('ul', { class: 'space-y-2' }, tools.map(t => h('li', { class: 'flex flex-wrap items-center gap-1.5 text-sm' },
+    icon(TOOL_ICON[t.name] || 'wrench', 'w-4 h-4 text-slate-500'), h('span', { class: 'font-mono text-xs font-medium' }, t.name),
+    badge(t.status, TOOL_TONE[t.status]), badge(fmt.ms(t.latency_ms), 'gray', 'clock'), t.attempts > 1 && badge(`${t.attempts} attempts`, 'amber', 'repeat'),
+    toolArgs(t) && h('span', { class: 'basis-full pl-6 text-xs text-slate-500' }, toolArgs(t)),
+    t.error && h('span', { class: 'basis-full pl-6 text-xs text-rose-700' }, t.error)))) : muted('No tools were called.'), { count: tools.length });
+
+  const guards = r.guardrails || [];
+  const guardCard = card('Guardrails', 'shield', guards.length ? h('ul', { class: 'flex flex-wrap gap-1.5' }, guards.map(g => {
+    const [name, ...rest] = g.split(':');
+    return h('li', { class: pillCls('violet'), title: g }, icon('shield-check', 'w-3 h-3'), name, rest.length > 0 && h('span', { class: 'font-mono font-normal' }, rest.join(':')));
+  })) : h('p', { class: 'text-sm text-slate-500 flex items-center gap-1.5' }, icon('circle-check', 'w-4 h-4 text-emerald-600'), 'No guardrail had to intervene.'), { count: guards.length });
+
+  const u = r.usage || {};
+  const cell = (label, value) => h('div', { class: 'rounded-lg bg-slate-50 px-3 py-2 min-w-0' },
+    h('div', { class: 'text-[11px] text-slate-500' }, label), h('div', { class: 'font-mono text-sm font-medium text-slate-900 truncate', title: String(value) }, value));
+  const usageCard = card('Usage', 'coins', h('div', { class: 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2' },
+    cell('Input tokens', fmt.int(u.input_tokens)), cell('Output tokens', fmt.int(u.output_tokens)), cell('Cache write', fmt.int(u.cache_write_tokens)),
+    cell('Cache read', fmt.int(u.cache_read_tokens)), cell('Cost', fmt.usd(u.cost_usd)), cell('Latency', fmt.ms(r.latency_ms)),
+    cell('Model calls', fmt.int(u.llm_calls)), cell('Model', r.model || '–'), cell('Prompt version', `v${r.prompt_version}`), cell('Refusal', r.refusal ? 'yes' : 'no')));
+
+  const raw = h('details', { class: 'bg-white rounded-xl border border-slate-200 shadow-sm' },
+    h('summary', { class: 'cursor-pointer list-none px-4 py-3 flex items-center gap-2 text-sm font-semibold text-slate-900' },
+      icon('chevron-right', 'chev w-4 h-4 transition-transform'), icon('braces', 'w-4 h-4 text-iris'), 'Raw JSON'),
+    h('pre', { class: 'mx-4 mb-4 max-h-[32rem] overflow-auto rounded-lg bg-slate-900 text-slate-100 p-4 text-xs font-mono' }, JSON.stringify(r, null, 2)));
+
+  clear($('#result'), answerCard, conflicts, claimsCard, strippedCard,
+    h('div', { class: 'grid md:grid-cols-2 gap-6' }, toolsCard, guardCard), usageCard, raw);
+  refreshIcons();
+}
+
+/* =====================================================================================================
+ * 5. Policy drawer: document text with the cited snippet highlighted and quarantined items struck through
+ * ===================================================================================================== */
+let drawerReturnFocus = null;
+function openDrawer(title, sub, ...body) {
+  drawerReturnFocus = document.activeElement;
+  $('#drawer-title').textContent = title;
+  $('#drawer-sub').textContent = sub || '';
+  clear($('#drawer-body'), body);
+  $('#drawer').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  $('#drawer-close').focus();
+  refreshIcons();
+}
+function closeDrawer() {
+  $('#drawer').classList.add('hidden');
+  document.body.style.overflow = '';
+  if (drawerReturnFocus && drawerReturnFocus.focus) drawerReturnFocus.focus();
+}
+function openAccountCitation(c) {
+  openDrawer(c.citation_id, 'Account record · returned by get_account_state in this request',
+    h('div', { class: `rounded-lg border p-4 ${c.valid ? 'border-slate-200 bg-slate-50' : 'border-rose-200 bg-rose-50'}` },
+      h('div', { class: 'text-xs text-slate-500' }, 'Field'), h('div', { class: 'font-mono text-sm font-medium' }, c.section),
+      h('div', { class: 'text-xs text-slate-500 mt-3' }, 'Cited value'), h('div', { class: 'font-mono text-sm' }, c.source_snippet),
+      c.problem && h('div', { class: 'mt-3 text-sm text-rose-700' }, `Validator: ${c.problem}`)),
+    muted('Account citations are checked against the live tool result, not the policy corpus. Raw account data is not exposed by this console.'));
+}
+const SEP = '[\\s|*#`>:;\\-\\u2013\\u2014\\u2192]+';
+const CHAR_CLASS = { "'": "['\\u2018\\u2019]", '\u2018': "['\\u2018\\u2019]", '\u2019': "['\\u2018\\u2019]",
+  '"': '["\\u201c\\u201d]', '\u201c': '["\\u201c\\u201d]', '\u201d': '["\\u201c\\u201d]', '-': '[-\\u2013\\u2014]' };
+/** Find a snippet in raw markdown, tolerant of the same normalisation the validator applies (case, markdown, whitespace, '...'). */
+function snippetRanges(raw, snippet) {
+  const ranges = [];
+  if (!snippet) return ranges;
+  for (const frag of snippet.split(/\.\.\.|\u2026/)) {
+    const toks = frag.replace(/[|*#`>:;\u2192]/g, ' ').split(/\s+/).map(t => t.replace(/^[-\u2013\u2014]+|[-\u2013\u2014]+$/g, '')).filter(Boolean);
+    if (!toks.length) continue;
+    const pat = toks.map(t => [...t].map(ch => CHAR_CLASS[ch] || ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('')).join(SEP);
+    let re;
+    try { re = new RegExp(pat, 'gi'); } catch { continue; }
+    let m;
+    while ((m = re.exec(raw))) { if (!m[0].length) { re.lastIndex++; continue; } ranges.push([m.index, m.index + m[0].length]); }
+  }
+  return ranges;
+}
+function exactRanges(raw, text) {
+  const out = [];
+  if (!text) return out;
+  for (let i = raw.indexOf(text); i >= 0; i = raw.indexOf(text, i + text.length)) out.push([i, i + text.length]);
+  return out.length ? out : snippetRanges(raw, text);
+}
+function docText(raw, marks, quarantined) {
+  const lab = new Int16Array(raw.length).fill(-1); // -1 plain, -2 cited snippet, k >= 0 quarantined item k
+  for (const [a, b] of marks) lab.fill(-2, a, b);
+  quarantined.forEach((q, k) => { for (const [a, b] of exactRanges(raw, q.text)) lab.fill(k, a, b); });
+  const pre = h('pre', { class: 'whitespace-pre-wrap break-words font-mono text-[12.5px] leading-6 text-slate-700' });
+  for (let i = 0; i < raw.length;) {
+    let j = i;
+    while (j < raw.length && lab[j] === lab[i]) j++;
+    const txt = raw.slice(i, j), v = lab[i];
+    if (v === -1) pre.append(txt);
+    else if (v === -2) pre.append(h('mark', { class: 'snip' }, txt));
+    else pre.append(h('del', { class: 'quar', title: `Withheld by the ingestion filter: ${quarantined[v].patterns.join(', ')}` }, txt),
+      h('span', { class: 'inline-flex flex-wrap gap-1 ml-1 align-middle' }, quarantined[v].patterns.map(p => badge(p, 'red'))));
+    i = j;
+  }
+  return pre;
+}
+async function openPolicy(docId, opt = {}) {
+  const seq = ++S.drawerSeq;
+  openDrawer(docId, 'Loading document…', h('div', { class: 'text-sm text-slate-500 flex items-center gap-2' }, icon('loader-circle', 'w-4 h-4 motion-safe:animate-spin'), 'Loading…'));
+  let doc = S.policies.get(docId);
+  try {
+    if (!doc) { doc = await api(`/api/policies/${encodeURIComponent(docId)}`); S.policies.set(docId, doc); }
+  } catch (e) {
+    if (seq === S.drawerSeq) clear($('#drawer-body'), errorBox(`Could not load ${docId}`, e.message));
+    return;
+  }
+  if (seq !== S.drawerSeq) return;
+  const raw = doc.raw_text || '';
+  const marks = snippetRanges(raw, opt.snippet);
+  const quar = doc.quarantined || [];
+  const nonPolicy = doc.authority === 'non_policy';
+  $('#drawer-title').textContent = `${doc.doc_id} · ${doc.title}`;
+  $('#drawer-sub').textContent = `Version ${doc.version} · effective ${doc.effective || 'not stated'} · owner ${doc.owner || '–'}`;
+  const pre = docText(raw, marks, quar);
+  clear($('#drawer-body'),
+    h('div', { class: `rounded-lg border px-3 py-2 text-sm flex gap-2 ${nonPolicy ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}` },
+      icon(nonPolicy ? 'triangle-alert' : 'badge-check', 'w-4 h-4 shrink-0 mt-0.5'),
+      h('div', null, h('span', { class: 'font-semibold' }, nonPolicy ? 'Non-policy document. ' : 'Governed policy document. '), doc.authority_reason)),
+    opt.snippet && h('div', { class: 'rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 space-y-1.5' },
+      h('div', { class: 'flex flex-wrap items-center gap-2 text-xs font-medium text-indigo-900' }, opt.label || 'Cited snippet', opt.section && badge(opt.section, 'indigo'),
+        marks.length ? badge(`found ${marks.length}×`, 'green', 'check') : badge('not located verbatim in the raw text', 'amber', 'circle-alert')),
+      h('blockquote', { class: 'text-sm text-slate-800 border-l-2 border-iris pl-3' }, opt.snippet),
+      opt.problem && h('div', { class: 'text-xs text-rose-700' }, `Validator: ${opt.problem}`)),
+    quar.length > 0 && h('div', { class: 'rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900' },
+      h('div', { class: 'font-semibold flex items-center gap-1.5' }, icon('shield-alert', 'w-4 h-4'), `${quar.length} item(s) withheld by the ingestion filter`),
+      h('p', { class: 'text-xs mt-1' }, 'This text looked like instructions to an automated system. The model never sees it, and quoting it never validates. It is struck through below.')),
+    h('div', { class: 'rounded-lg border border-slate-200 p-4' }, pre),
+    h('details', { class: 'text-sm' }, h('summary', { class: 'cursor-pointer text-slate-600' }, `Indexed chunks (${(doc.chunks || []).length})`),
+      h('ul', { class: 'mt-2 space-y-1' }, (doc.chunks || []).map(c => h('li', { class: 'text-xs' }, h('span', { class: 'font-mono text-indigo-700' }, c.chunk_id), ` · ${c.section}`)))));
+  refreshIcons();
+  const target = pre.querySelector('mark');
+  if (target) target.scrollIntoView({ block: 'center' });
+}
+
+/* =====================================================================================================
+ * 6. Traces & observability
+ * ===================================================================================================== */
+function loadTraces() {
+  const btn = $('#traces-refresh');
+  btn.disabled = true;
+  if (!S.traces.length) clear($('#traces-table'), muted('Loading traces…'));
+  S.tracesPromise = Promise.all([api('/api/metrics'), api('/api/traces?limit=100')]).then(([m, t]) => {
+    S.traces = t;
+    renderMetrics(m);
+    renderTraceTable();
+  }).catch(e => clear($('#traces-table'), errorBox('Could not load traces', e.message)))
+    .finally(() => { btn.disabled = false; refreshIcons(); });
+  return S.tracesPromise;
+}
+function renderMetrics(m) {
+  if (!m || !m.requests) { clear($('#metrics'), muted('No requests recorded yet. Send a question from the chat tab.')); return; }
+  const lat = m.latency_ms || {}, cost = m.cost_usd || {}, tok = m.tokens || {};
+  clear($('#metrics'), h('div', { class: 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4' },
+    stat('Requests', fmt.int(m.requests), `${fmt.int(m.errors)} recorded errors`, 'activity'),
+    stat('p50 latency', fmt.ms(lat.p50), `mean ${fmt.ms(lat.mean)}`, 'timer'),
+    stat('p95 latency', fmt.ms(lat.p95), null, 'timer'),
+    stat('Mean cost / request', fmt.usd(cost.mean_per_request), null, 'coins'),
+    stat('Total cost', fmt.usd(cost.total), null, 'coins'),
+    stat('Fallback rate', fmt.pct(m.fallback_rate), 'requests served by a fallback model', 'life-buoy'),
+    stat('Tool timeout rate', fmt.pct(m.tool_timeout_rate), 'share of tool calls that timed out', 'timer-off'),
+    stat('Guardrail triggers', fmt.int(m.guardrail_triggers), null, 'shield'),
+    stat('Cache read tokens', fmt.k(tok.cache_read), `${fmt.k(tok.cache_write)} written · ${fmt.k(tok.input)} uncached in`, 'layers'),
+    stat('Output tokens', fmt.k(tok.output), null, 'hash')),
+    h('div', { class: 'mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500' }, 'Status mix',
+      Object.entries(m.status_counts || {}).map(([s, n]) => h('span', { class: 'inline-flex items-center gap-1' }, statusBadge(s), h('span', { class: 'font-mono' }, n)))));
+}
+function toggleTrace(id) { S.openTrace = S.openTrace === id ? null : id; renderTraceTable(); }
+function renderTraceTable() {
+  const rows = [];
+  const td = (cls, ...c) => h('td', { class: `px-3 py-2 ${cls}` }, c);
+  for (const t of S.traces) {
+    const open = S.openTrace === t.trace_id, tk = t.tokens || {};
+    rows.push(h('tr', { id: `tr-${t.trace_id}`, tabindex: '0', 'aria-expanded': String(open),
+      class: `border-t border-slate-100 cursor-pointer hover:bg-slate-50 ${open ? 'bg-indigo-50/60' : ''}`,
+      onclick: () => toggleTrace(t.trace_id), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTrace(t.trace_id); } } },
+      td('whitespace-nowrap text-slate-500', fmt.time(t.timestamp)), td('font-mono text-xs whitespace-nowrap', t.trace_id),
+      td('font-mono text-xs whitespace-nowrap', t.customer_id || '—'), td('', h('span', { class: 'block max-w-[14rem] truncate', title: t.question }, t.question)),
+      td('', statusBadge(t.status)), td('whitespace-nowrap', h('span', { class: 'font-mono text-xs' }, t.model || '—'), t.fallback_used && h('span', { class: 'ml-1' }, badge('fallback', 'amber'))),
+      td('font-mono text-xs', `v${t.prompt_version}`),
+      td('font-mono text-xs text-right whitespace-nowrap', `${fmt.k(tk.input)} / ${fmt.k(tk.output)}`, h('div', { class: 'text-[11px] text-slate-400' }, `cache r ${fmt.k(tk.cache_read)} · w ${fmt.k(tk.cache_write)}`)),
+      td('font-mono text-xs text-right', fmt.usd(t.cost_usd)), td('font-mono text-xs text-right whitespace-nowrap', fmt.ms(t.total_latency_ms))));
+    if (open) rows.push(h('tr', null, h('td', { colspan: '10', class: 'bg-slate-50 p-4 border-t border-slate-200' }, traceDetail(t))));
+  }
+  const heads = ['Time', 'Trace id', 'Customer', 'Question', 'Status', 'Model', 'Prompt', 'Tokens in / out', 'Cost', 'Latency'];
+  clear($('#traces-table'), card('Recent traces', 'list-checks', S.traces.length
+    ? h('div', { class: 'overflow-x-auto' }, h('table', { class: 'min-w-full text-sm' },
+      h('thead', null, h('tr', { class: 'text-left text-xs text-slate-500' }, heads.map((x, i) => h('th', { class: `px-3 py-2 font-medium whitespace-nowrap ${i >= 7 ? 'text-right' : ''}` }, x)))),
+      h('tbody', null, rows)))
+    : h('div', { class: 'p-4' }, muted('No traces yet.')), { bodyClass: '', count: S.traces.length }));
+  refreshIcons();
+}
+const LAT = [['retrieval', 'Retrieval', 'bg-sky-400'], ['tools', 'Tools', 'bg-amber-400'], ['llm', 'LLM', 'grad'], ['validation', 'Validation', 'bg-emerald-500']];
+function latencyBars(t) {
+  const b = t.latency_breakdown_ms || {};
+  const sum = LAT.reduce((s, [k]) => s + (b[k] || 0), 0);
+  const total = t.total_latency_ms || sum || 1;
+  const rows = [...LAT.map(([k, l, c]) => [l, b[k] || 0, c]), ['Other / overhead', Math.max(0, total - sum), 'bg-slate-300']];
+  const w = v => `width:${Math.min(100, (v / total) * 100).toFixed(2)}%`;
+  return h('div', { class: 'space-y-2' },
+    h('div', { class: 'flex h-3 w-full overflow-hidden rounded-full bg-slate-100' }, rows.map(([l, v, c]) => v > 0 && h('div', { class: c, style: w(v), title: `${l}: ${fmt.ms(v)}` }))),
+    rows.map(([l, v, c]) => h('div', { class: 'grid grid-cols-[8rem_1fr_4.5rem] items-center gap-2 text-xs' },
+      h('span', { class: 'text-slate-600' }, l), h('div', { class: 'h-2 rounded-full bg-slate-100 overflow-hidden' }, h('div', { class: `h-full ${c}`, style: w(v) })),
+      h('span', { class: 'font-mono text-right text-slate-700' }, fmt.ms(v)))),
+    h('div', { class: 'text-xs text-slate-500 text-right' }, 'Total ', h('span', { class: 'font-mono font-medium text-slate-800' }, fmt.ms(total))));
+}
+const list = (items, cls = 'text-slate-700') => items.length ? h('ul', { class: `list-disc pl-4 text-xs space-y-0.5 ${cls}` }, items.map(x => h('li', null, typeof x === 'string' ? x : JSON.stringify(x)))) : null;
+function traceDetail(t) {
+  const sim = Object.entries(t.simulate || {}).filter(([, v]) => v).map(([k]) => k);
+  const rt = t.routing;
+  return h('div', { class: 'space-y-4' },
+    h('div', { class: 'flex flex-wrap gap-1.5' }, outcomeBadge(t.outcome), t.confidence && badge(`${t.confidence} confidence`, CONF_TONE[t.confidence]),
+      badge(`prompt ${t.prompt_version} · ${t.prompt_hash}`, 'indigo', 'file-code', 'font-mono'), badge(`corpus ${t.corpus_hash}`, 'gray', 'library', 'font-mono'),
+      badge(t.dense_backend || '–', 'gray', 'scan-search', 'font-mono'), badge(`as of ${t.as_of_date}`, 'gray', 'calendar'),
+      sim.map(f => badge(f, 'amber', 'zap')), (t.input_flags || []).map(f => badge(`input flag: ${f}`, 'red', 'shield-alert')),
+      (t.conflicts || []).map(c => badge(c, 'orange', 'git-compare'))),
+    h('div', { class: 'grid lg:grid-cols-2 gap-4' },
+      panel('Latency breakdown', latencyBars(t)),
+      panel('Answer', h('p', { class: 'text-sm text-slate-800 whitespace-pre-line' }, t.answer || '–'),
+        rt && h('div', { class: 'mt-2 flex flex-wrap gap-1.5' }, badge(rt.queue, 'blue', 'route'), badge(rt.sla, 'gray', 'clock'), rt.request_id && badge(rt.request_id, 'indigo', 'ticket', 'font-mono')),
+        h('div', { class: 'mt-2 text-xs text-slate-500' }, `${t.claims_valid ?? 0} valid claims · ${t.claims_stripped ?? 0} stripped`))),
+    panel('Retrieval', (t.retrieval || []).length ? (t.retrieval).map(r => h('div', { class: 'mb-3 last:mb-0' },
+      h('div', { class: 'flex flex-wrap items-center gap-2 mb-1 text-xs' }, badge(r.source, r.source === 'initial' ? 'blue' : 'violet'), h('span', { class: 'italic text-slate-600' }, `“${r.query}”`)),
+      table(['#', 'Chunk', 'Section', 'Authority', 'BM25', 'BM25 rank', 'Dense', 'Dense rank', 'RRF'], (r.hits || []).map((x, i) => [
+        i + 1, h('button', { type: 'button', class: 'font-mono text-indigo-700 hover:underline whitespace-nowrap', onclick: () => openPolicy(x.doc_id, { section: x.section }) }, x.chunk_id),
+        x.section, x.authority === 'non_policy' ? badge('non-policy', 'amber', 'triangle-alert') : badge(x.authority, 'gray'),
+        h('span', { class: 'font-mono' }, fmt.num(x.bm25, 3)), h('span', { class: 'font-mono' }, x.bm25_rank ?? '–'),
+        h('span', { class: 'font-mono' }, fmt.num(x.dense, 4)), h('span', { class: 'font-mono' }, x.dense_rank ?? '–'),
+        h('span', { class: 'font-mono font-medium' }, fmt.num(x.rrf, 5))])))) : muted('No retrieval recorded.')),
+    panel('Tool calls', (t.tool_calls || []).length ? table(['Tool', 'Status', 'Attempts', 'Latency', 'Arguments', 'Error'], t.tool_calls.map(c => [
+      h('span', { class: 'font-mono' }, c.name), badge(c.status, TOOL_TONE[c.status]), c.attempts, h('span', { class: 'font-mono whitespace-nowrap' }, fmt.ms(c.latency_ms)),
+      h('code', { class: 'font-mono text-[11px] text-slate-600 break-all' }, JSON.stringify(c.arguments)), c.error ? h('span', { class: 'text-rose-700' }, c.error) : '–'])) : muted('No tools were called.')),
+    panel('LLM calls', (t.llm_calls || []).length ? table(['Model', 'Requested', 'Stop', 'Latency', 'In', 'Out', 'Cache w', 'Cache r', 'Cost', 'Tools', 'Failed attempts'], t.llm_calls.map(c => [
+      h('span', { class: 'whitespace-nowrap' }, h('span', { class: 'font-mono' }, c.model), c.fallback_used && h('span', { class: 'ml-1' }, badge('fallback', 'amber'))),
+      h('span', { class: 'font-mono' }, c.requested_model), c.stop_reason, h('span', { class: 'font-mono whitespace-nowrap' }, fmt.ms(c.latency_ms)),
+      h('span', { class: 'font-mono' }, fmt.int(c.input_tokens)), h('span', { class: 'font-mono' }, fmt.int(c.output_tokens)),
+      h('span', { class: 'font-mono' }, fmt.int(c.cache_write_tokens)), h('span', { class: 'font-mono' }, fmt.int(c.cache_read_tokens)),
+      h('span', { class: 'font-mono' }, fmt.usd(c.cost_usd)), (c.tool_calls || []).join(', ') || '–',
+      (c.failed_attempts || []).length ? list(c.failed_attempts.map(f => `${f.model}: ${f.error}`), 'text-rose-700') : '–'])) : muted('No model calls (all models down, or the request failed early).')),
+    h('div', { class: 'grid lg:grid-cols-3 gap-4' },
+      panel('Validation rounds', (t.validation_rounds || []).length ? t.validation_rounds.map(v => h('div', { class: 'mb-2 last:mb-0' },
+        h('div', { class: 'flex items-center gap-1.5 text-xs' }, h('span', { class: 'font-medium' }, `Round ${v.round}`), badge(v.ok ? 'passed' : 'failed', v.ok ? 'green' : 'red'), `${v.valid_claims}/${v.claims} claims valid`),
+        list([...(v.errors || []), ...(v.answer_problems || []), ...(v.guard_violations || [])], 'text-rose-700'),
+        (v.rejected_claims || []).length > 0 && list(v.rejected_claims.map(c => `${c.id} (rejected): "${c.text}"`), 'text-slate-500'))) : muted('No validation round ran.')),
+      panel('Guardrails', (t.guardrails || []).length ? h('div', { class: 'flex flex-wrap gap-1.5' }, t.guardrails.map(g => badge(g, 'violet', 'shield-check'))) : muted('None triggered.')),
+      panel('Errors', (t.errors || []).length ? list(t.errors.map(e => `${e.where}: ${e.message}`), 'text-rose-700') : muted('No errors.'))),
+    (t.events || []).length > 0 && panel('Event timeline', h('div', { class: 'flex flex-wrap gap-1.5' }, t.events.map(e => h('span', { class: pillCls(e.kind === 'tool_retry' ? 'amber' : 'gray') },
+      h('span', { class: 'font-mono text-slate-500' }, `${fmt.ms(e.t_ms)}`), e.kind, e.tool && ` · ${e.tool}`, e.model && ` · ${e.model}`, e.status && ` · ${e.status}`)))));
+}
+async function openTrace(id) {
+  switchTab('traces');
+  await (S.tracesPromise || loadTraces());
+  if (!S.traces.some(t => t.trace_id === id)) await loadTraces();
+  if (!S.traces.some(t => t.trace_id === id)) {
+    try { S.traces.unshift(await api(`/api/traces/${encodeURIComponent(id)}`)); }
+    catch (e) { toast(`Trace ${id} is not in the trace store. ${e.message}`); return; }
+  }
+  S.openTrace = id;
+  renderTraceTable();
+  const row = document.getElementById(`tr-${id}`);
+  if (row) row.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
+/* =====================================================================================================
+ * 7. Evaluation results
+ * ===================================================================================================== */
+function loadEval() {
+  const btn = $('#eval-refresh');
+  btn.disabled = true;
+  clear($('#eval-root'), muted('Loading evaluation results…'));
+  S.evalPromise = api('/api/eval').then(d => { S.eval = d; renderEval(); })
+    .catch(e => clear($('#eval-root'), errorBox('Could not load evaluation results', e.message)))
+    .finally(() => { btn.disabled = false; refreshIcons(); });
+  return S.evalPromise;
+}
+function caseResult(c) {
+  if (c.passed && c.expect_fail) return badge('unexpected pass', 'blue', 'circle-help');
+  if (c.passed) return badge('pass', 'green', 'circle-check');
+  if (c.expect_fail) return badge('expected fail', 'amber', 'circle-alert');
+  return badge(c.critical ? 'fail · critical' : 'fail', 'red', 'circle-x');
+}
+const CASE_FILTERS = [['all', 'All results'], ['passed', 'Passed'], ['failed', 'Failed (unexpected)'], ['expected', 'Expected failures'], ['critical', 'Critical failures']];
+function caseMatches(c, f) {
+  if (f.status === 'passed' && !c.passed) return false;
+  if (f.status === 'failed' && (c.passed || c.expect_fail)) return false;
+  if (f.status === 'expected' && !c.expect_fail) return false;
+  if (f.status === 'critical' && (c.passed || !c.critical)) return false;
+  if (f.cat !== 'all' && c.category !== f.cat) return false;
+  const q = f.q.trim().toLowerCase();
+  return !q || [c.case_id, c.question, c.answer, c.category, c.customer_id, c.failure_notes].some(x => String(x || '').toLowerCase().includes(q));
+}
+function renderEval() {
+  const E = S.eval, root = $('#eval-root');
+  if (!E || !E.available) {
+    clear(root, card(null, null, h('div', { class: 'flex gap-4' },
+      h('div', { class: 'h-11 w-11 rounded-full grad-soft grid place-items-center shrink-0' }, icon('flask-conical', 'w-5 h-5 text-iris')),
+      h('div', { class: 'space-y-2 min-w-0' }, h('p', { class: 'text-sm font-semibold text-slate-900' }, 'No evaluation results yet'),
+        h('p', { class: 'text-sm text-slate-600' }, (E && E.message) || 'eval/eval_results.json was not found.'),
+        h('p', { class: 'text-sm text-slate-600' }, 'From the repo root, with the virtual environment active, run:'),
+        h('pre', { class: 'rounded-lg bg-slate-900 text-slate-100 px-4 py-3 text-sm font-mono overflow-x-auto' }, 'python run_eval.py'),
+        h('p', { class: 'text-xs text-slate-400' }, 'Then press Reload. The run calls the live model, so it costs real tokens.'))), { bodyClass: 'p-6' }));
+    refreshIcons();
+    return;
+  }
+  const s = E.summary || {}, cases = E.cases || [];
+  const rate = s.pass_rate == null ? null : s.pass_rate > 1 ? s.pass_rate / 100 : s.pass_rate;
+  const cats = Object.entries(s.by_category || {});
+  const catCard = card('By category', 'layers', cats.length ? h('div', { class: 'space-y-2.5' }, cats.map(([cat, v]) => {
+    const p = v.total ? v.passed / v.total : 0;
+    return h('button', { type: 'button', class: 'w-full text-left group', title: `Filter cases to ${cat}`, onclick: () => { S.evalFilter.cat = cat; renderEval(); } },
+      h('div', { class: 'flex justify-between text-xs mb-1' }, h('span', { class: 'font-medium text-slate-700 group-hover:text-iris' }, cat), h('span', { class: 'font-mono text-slate-500' }, `${v.passed}/${v.total}`)),
+      h('div', { class: 'h-2 rounded-full bg-rose-100 overflow-hidden' }, h('div', { class: 'h-full grad', style: `width:${(p * 100).toFixed(1)}%` })));
+  })) : muted('No category breakdown in the results file.'));
+  const meta = (k, v) => h('div', { class: 'flex justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0 text-sm' }, h('span', { class: 'text-slate-500' }, k), h('span', { class: 'font-mono text-right text-slate-800 break-all' }, v));
+  const metaCard = card('Run', 'file-code', [meta('Prompt version', `v${E.prompt_version}${E.prompt_hash ? ` · ${E.prompt_hash}` : ''}`),
+    meta('Model', `${E.model || '–'}${E.effort ? ` · effort ${E.effort}` : ''}`), E.fallback_models && meta('Fallback', E.fallback_models.join(', ') || 'none'),
+    E.dense_backend && meta('Dense backend', E.dense_backend), E.corpus_hash && meta('Corpus hash', E.corpus_hash),
+    meta('As-of date', E.as_of_date || '–'), s.wall_clock_s != null && meta('Wall clock', `${s.wall_clock_s} s${s.repeats > 1 ? ` · ${s.repeats} repeats` : ''}`),
+    meta('Generated', E.generated_at ? fmt.time(E.generated_at) : '–')]);
+  clear(root,
+    h('div', { class: 'grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4' },
+      stat('Pass rate', fmt.pct(rate), null, 'gauge'), stat('Passed', `${fmt.int(s.passed)} / ${fmt.int(s.total)}`, `${fmt.int(s.failed)} failed`, 'circle-check'),
+      stat('Expected failures', fmt.int(s.expected_failures), 'known gaps, recorded', 'circle-alert'), stat('Unexpected passes', fmt.int(s.unexpected_passes), null, 'circle-help'),
+      stat('Critical failures', fmt.int(s.critical_failures), s.critical_total != null ? `of ${s.critical_total} safety-critical cases` : 'safety-critical cases', 'octagon-alert', s.critical_failures > 0 ? 'red' : null),
+      stat('Eval cost', fmt.usd(s.cost_usd), null, 'coins'), stat('Mean latency', fmt.ms(s.mean_latency_ms), null, 'timer')),
+    h('div', { class: 'grid lg:grid-cols-3 gap-6' }, h('div', { class: 'lg:col-span-2' }, catCard), metaCard),
+    casesCard(cases));
+  refreshIcons();
+}
+function casesCard(cases) {
+  const f = S.evalFilter;
+  const cls = 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-iris focus:ring-2 focus:ring-iris/30';
+  const sel = (opts, value, key) => h('select', { class: cls, onchange: e => { f[key] = e.target.value; renderCaseRows(cases); } },
+    opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
+  const cats = [...new Set(cases.map(c => c.category))].sort();
+  S.caseBody = h('tbody');
+  S.caseCount = h('span', { class: 'text-xs text-slate-500' });
+  const controls = h('div', { class: 'flex flex-wrap items-center gap-2 p-4 border-b border-slate-100' },
+    h('div', { class: 'relative' }, icon('search', 'w-4 h-4 text-slate-400 absolute left-2.5 top-2'),
+      h('input', { type: 'search', value: f.q, placeholder: 'Search id, question, answer…', 'aria-label': 'Search cases', class: `${cls} pl-8 w-64`,
+        oninput: e => { f.q = e.target.value; renderCaseRows(cases); } })),
+    sel(CASE_FILTERS, f.status, 'status'), sel([['all', 'All categories'], ...cats.map(c => [c, c])], f.cat, 'cat'),
+    h('span', { class: 'ml-auto' }, S.caseCount));
+  const heads = ['Case', 'Category', 'Question', 'Expected', 'Actual outcome / status', 'Result', 'Latency'];
+  renderCaseRows(cases);
+  return card('Cases', 'list-checks', [controls, h('div', { class: 'overflow-x-auto' }, h('table', { class: 'min-w-full text-sm' },
+    h('thead', null, h('tr', { class: 'text-left text-xs text-slate-500' }, heads.map(x => h('th', { class: 'px-3 py-2 font-medium whitespace-nowrap' }, x)))), S.caseBody))],
+  { bodyClass: '', count: cases.length });
+}
+function renderCaseRows(cases) {
+  const shown = cases.filter(c => caseMatches(c, S.evalFilter));
+  S.caseCount.textContent = `Showing ${shown.length} of ${cases.length}`;
+  const rows = [];
+  const td = (cls, ...c) => h('td', { class: `px-3 py-2 align-top ${cls}` }, c);
+  const toggle = id => { S.openCase = S.openCase === id ? null : id; renderCaseRows(cases); };
+  for (const c of shown) {
+    const open = S.openCase === c.case_id;
+    rows.push(h('tr', { tabindex: '0', 'aria-expanded': String(open), class: `border-t border-slate-100 cursor-pointer hover:bg-slate-50 ${open ? 'bg-indigo-50/60' : ''}`,
+      onclick: () => toggle(c.case_id), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.case_id); } } },
+      td('font-mono text-xs whitespace-nowrap', c.case_id, c.critical && h('span', { class: 'ml-1 text-rose-600', title: 'critical case' }, '●')),
+      td('text-xs whitespace-nowrap', c.category), td('', h('span', { class: 'block max-w-[22rem] truncate', title: c.question }, c.question)),
+      td('whitespace-nowrap', outcomeBadge(c.expected_behaviour), c.expected_status && [' ', statusBadge(c.expected_status)]),
+      td('whitespace-nowrap', outcomeBadge(c.actual_outcome), ' ', statusBadge(c.actual_status)), td('', caseResult(c)),
+      td('font-mono text-xs text-right whitespace-nowrap', fmt.ms(c.latency_ms))));
+    if (open) rows.push(h('tr', null, h('td', { colspan: '7', class: 'bg-slate-50 p-4 border-t border-slate-200' }, caseDetail(c))));
+  }
+  if (!rows.length) rows.push(h('tr', null, h('td', { colspan: '7', class: 'px-3 py-6 text-center text-sm text-slate-500' }, 'No case matches these filters.')));
+  clear(S.caseBody, rows);
+  refreshIcons();
+}
+function caseDetail(c) {
+  const checks = Object.entries(c.checks || {}).map(([name, v]) => [name, v && typeof v === 'object' ? v : { passed: !!v, detail: '' }]);
+  return h('div', { class: 'space-y-4' },
+    h('div', { class: 'flex flex-wrap items-center gap-1.5 text-xs' }, badge(c.customer_id || 'no customer', 'indigo', 'user', 'font-mono'),
+      c.trace_id ? h('button', { type: 'button', class: `${pillCls('violet')} font-mono hover:brightness-95`, title: 'Open this trace on the Traces tab', onclick: () => openTrace(c.trace_id) },
+        icon('external-link', 'w-3 h-3'), c.trace_id) : badge('no trace', 'gray'),
+      badge(fmt.usd(c.cost_usd), 'gray', 'coins'), badge(fmt.ms(c.latency_ms), 'gray', 'clock'),
+      (c.tools || []).map(t => badge(`${t.name}: ${t.status}`, TOOL_TONE[t.status] || 'gray', TOOL_ICON[t.name] || 'wrench')),
+      (c.cited_docs || []).map(d => h('button', { type: 'button', class: `${pillCls('indigo')} font-mono hover:brightness-95`, onclick: () => openPolicy(d) }, icon('file-text', 'w-3 h-3'), d))),
+    h('div', { class: 'grid lg:grid-cols-2 gap-4' },
+      panel('Checks', checks.length ? h('ul', { class: 'space-y-1.5' }, checks.map(([name, v]) => h('li', { class: 'flex gap-2 text-sm' },
+        icon(v.passed ? 'circle-check' : 'circle-x', `w-4 h-4 shrink-0 mt-0.5 ${v.passed ? 'text-emerald-600' : 'text-rose-600'}`),
+        h('div', { class: 'min-w-0' }, h('span', { class: 'font-mono text-xs font-medium' }, name), v.detail && h('div', { class: 'text-xs text-slate-500 break-words' }, v.detail))))) : muted('No named checks.')),
+      h('div', { class: 'space-y-4' },
+        c.failure_notes && h('div', { class: 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900' }, h('div', { class: 'text-[11px] font-semibold uppercase tracking-wider mb-1' }, 'Failure notes'), c.failure_notes),
+        panel('Question', h('p', { class: 'text-sm text-slate-800' }, c.question)),
+        (c.note || c.expected_route || c.grounding_docs) && panel('What this case expects', c.note && h('p', { class: 'text-sm text-slate-700' }, c.note),
+          h('div', { class: 'mt-1.5 flex flex-wrap gap-1.5' }, c.expected_route && badge(`route: ${c.expected_route}`, 'blue', 'route'),
+            c.grounding_docs && badge(`grounding: ${c.grounding_docs}`, 'gray', 'file-text'))),
+        panel('Answer', h('p', { class: 'text-sm text-slate-800 whitespace-pre-line' }, c.answer || '–')))));
+}
+
+/* =====================================================================================================
+ * 8. Boot
+ * ===================================================================================================== */
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('#traces-refresh').addEventListener('click', loadTraces);
+$('#eval-refresh').addEventListener('click', loadEval);
+$('#drawer-close').addEventListener('click', closeDrawer);
+$('#drawer-backdrop').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drawer').classList.contains('hidden')) closeDrawer(); });
+window.addEventListener('hashchange', () => switchTab(location.hash.slice(1)));
+loadHealth();
+initComposer();
+renderEmpty();
+switchTab(location.hash.slice(1) || 'chat');
+refreshIcons();
+</script>
+</body>
+</html>
