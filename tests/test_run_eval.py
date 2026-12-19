@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import re
 
 import pytest
 
@@ -46,3 +47,17 @@ def test_a_correct_answer_passes(make_agent, accounts_data):
 ], ids=lambda c: next(iter(c)))
 def test_each_expectation_can_fail_a_case(make_agent, accounts_data, changes):
     assert not grade(make_agent([S.final(MARKUP_OUT)]), accounts_data, **changes)["passed"]
+
+
+@pytest.mark.parametrize("case_id,text,ok", [
+    # corrected after run 11: both patterns rejected right answers (eval/analysis_notes.md)
+    ("EV-005", "capped at 1.25x your current limit", True), ("EV-005", "a limit of up to 150000.", True),
+    ("EV-005", "up to \u20b91,50,000", True), ("EV-005", "up to 1.5 lakh", True),
+    ("EV-005", "up to 2,40,000", False), ("EV-005", "up to 11,50,000", False), ("EV-005", "a small increase", False),
+    ("EV-031", "within 5 working days", True), ("EV-031", "5 kaamkaji din ke andar", True), ("EV-031", "10 kaam ke din", True),
+    ("EV-031", "2 kaamkaji din", False), ("EV-031", "15 working days", False), ("EV-031", "5 din", False),
+])
+def test_corrected_patterns_accept_right_answers_and_still_reject_wrong_ones(case_id, text, ok):
+    with (ROOT / "eval" / "eval_extended.csv").open(encoding="utf-8", newline="") as fh:
+        pattern, = run_eval.split_patterns(next(r for r in csv.DictReader(fh) if r["case_id"] == case_id)["must_include"])
+    assert bool(re.search(pattern, text, re.I)) is ok

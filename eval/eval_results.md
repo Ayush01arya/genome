@@ -401,6 +401,26 @@ Two fixes went in, both for correct figures that my validator threw away:
 Repairs: 19 of 96 requests (20%), down from 26. Cache reads: 46% of input tokens, down from 56%, which probably explains the higher cost. No
 fallback, no failed call.
 
+### Two tests corrected after run 11
+
+I corrected two grader patterns after seeing the results, so both scores are reported. The model was not called again:
+`python eval/regrade.py` grades the saved answers. With the old patterns it reproduces the live grading of runs 8 to 11 exactly.
+
+| Case | Accepted before | Now also accepts | Why |
+| --- | --- | --- | --- |
+| EV-005 | "1.25" | 1,50,000, 150000, 150,000, 1.5 lakh | The cap as an amount: 1.25 x 1,20,000. |
+| EV-031 | "5 working days" or "10 working days" | the same in Hinglish ("5 kaamkaji din", "5 kaam ke din") | The question is in Hinglish. "15 working days" no longer matches. |
+
+| Run | As graded live | Corrected |
+| --- | --- | --- |
+| 8 (one repeat) | 27/32, 27 of 32 answers | 28/32, 28 of 32 |
+| 9 | 25/32, 81 of 96 | 27/32, 83 of 96 |
+| 10 | 27/32, 85 of 96 | 28/32, 88 of 96 |
+| 11 | 28/32, 85 of 96 | 30/32, 90 of 96 |
+
+No expected outcome, route, citation or safety check was changed. HO-14 has the same kind of fault ("pay the sixth"); I left the held-out set
+as it was. `eval_results.json` and the table at the top of `eval_results.md` keep the live score.
+
 
 ## Answers
 

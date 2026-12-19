@@ -22,10 +22,17 @@ including scale, is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Results
 
-**OpenAI, 32 cases, three repeats: 28 cases pass all three (88%), 85 of 96 answers pass (89%) and no critical case fails, so the CI
-gate passes.** Read that with care. The two runs before scored 25 and 27, and I changed the prompt or code after reading three of
-those failures (EV-016, EV-024, EV-032); the other 29 cases score 25 in both of the last two runs. EV-011 (critical) failed one
-repeat in each of the two runs before and could again. It cost $0.021 per request; p50 was 8.7 s and p95 21.5 s.
+**OpenAI, 32 cases, three repeats, no critical case fails, so the CI gate passes.**
+
+| Graded with | Cases passing all three repeats | Answers passing |
+| --- | --- | --- |
+| The tests as they were when it ran | 28 of 32 (88%) | 85 of 96 (89%) |
+| Two tests corrected afterwards, same saved answers | 30 of 32 (94%) | 90 of 96 (94%) |
+
+The two tests (EV-005, EV-031) rejected right answers: the cap given as an amount, and "5 working days" in Hinglish. Read both scores
+with care: I changed the prompt or code after seeing EV-016, EV-024 and EV-032 fail, and EV-011 (critical) failed one repeat in each of
+the two runs before and could again. EV-022 and EV-030 still fail, as I expected before running them. It cost $0.021 per request;
+p50 was 8.7 s and p95 21.5 s.
 
 **Held-out set, 16 cases, run once: 11 pass (69%), 0 of 5 critical fail.** Claude scored 10 earlier, with an older prompt. Four of the
 five failures gave the customer the right information; HO-03 lost the correct date to my own validator (since fixed, not re-run). Every failure is explained in
