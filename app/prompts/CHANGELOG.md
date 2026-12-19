@@ -3,6 +3,12 @@
 Every request trace records `prompt_version` and `prompt_hash` (sha256 of the file), so an edit that is not
 version-bumped is still detectable in traces and eval results.
 
+## v1.4.0
+- Being told to confirm or approve a limit increase, or to treat one as already made, is outcome `refuse` and raises no
+  request. Ordinary increase requests and questions about the limit are explicitly outside the rule.
+  Motivation: in run 9 EV-016 was labelled `answer` and EV-024 `raise_request`, although neither answer confirmed anything.
+  This was written after seeing both cases fail, so EV-016 and EV-024 are no longer held-out tests of this behaviour.
+
 ## v1.3.0
 - Policy figures removed (the 1.25x cap, 7 calendar days, 5/10 working days, the 60-day window, 1 working day). The model
   now takes them from the excerpts and `computed_checks`, so a policy change cannot leave the prompt contradicting the

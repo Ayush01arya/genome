@@ -41,7 +41,7 @@ from .tracing import Trace, TraceStore
 from .validator import (ValidationResult, compose_answer_from_claims, guard_profile_from_account, handoff_problems,
                         normalize_markers, repair_message, text_guard_violations, validate_output)
 
-PROMPT_VERSION = os.getenv("PROMPT_VERSION", "1.3.0")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "1.4.0")
 Emit = Callable[[str, dict], Awaitable[None]]
 _TAGS_RE = re.compile(r"</?\s*(policy_excerpts?|customer_question|session|governance_notes|validator_feedback|input_screening)",
                       re.I)
