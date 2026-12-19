@@ -6,6 +6,8 @@ What it guarantees (mechanically):
     document text, fragments in order;
   * every ACCOUNT citation is for the session's customer and names a real, non-withheld field. The evidence is the
     recorded value of that one field: extra text the model adds to the snippet is discarded, never used;
+  * a figure the rules engine calculated (the date a bar ends, a maximum limit) may be cited by name, if it is on the
+    short list in policy_checks.CITABLE_FIGURES. Its evidence is the calculated value, and it grounds nothing else;
   * every number and date in a claim is in that claim's own sources: the quoted span, the cited field, or the
     rules-engine result for the cited policy. The one exception is a figure of the customer's that the claim denies
     ("120000, not 5 lakh"), which is ignored and never counts as backed;
@@ -27,7 +29,7 @@ from .corpus import DOC_ID_RE, Corpus, normalize_for_match
 from .facts import Facts, extract_numbers, facts_in_value, fmt_date, fmt_number, scan
 from .guards import (LIST_MARKER_RE, MARKER_GROUP_RE, NEGATION_RE, SENTENCE_SPLIT_RE, _governs, asserts_unauthorised_action,
                      claims_handoff, guard_profile_from_account, handoff_problems, text_guard_violations)
-from .policy_checks import REDACTED_FIELDS
+from .policy_checks import CITABLE_FIGURES, REDACTED_FIELDS, citable_figures
 from .retrieval import tokenize
 from .schemas import Citation, Claim, LLMOutput
 
@@ -94,7 +96,10 @@ _DAY = r"(?:today|tomorrow|now|next\s+\w+|(?:mon|tues|wednes|thurs|fri|satur|sun
 PRESENT_STATE_RE = re.compile(
     rf"\bwith\s+immediate\s+effect\b|\bimmediately\b|\binstantly\b|\b(?:from|starting|effective)\s+{_DAY}"
     r"|\b(?:can|could)\s+now\b|\bnow\s+(?:spend|use|have|has|get)\b|\b(?:spend|use)\s+up\s+to\b"
-    r"|\b(?:done|logged|processed)\b|\bapproved\b(?!\s+by)|\byour\s+new\s+(?:credit\s+)?limit\b", re.I)
+    r"|\b(?:done|logged|processed)\b|\bapproved\b(?!\s+by)"
+    # "your new limit is ..." announces an increase; "your new limit could be up to ..." states a maximum
+    r"|\byour\s+new\s+(?:credit\s+)?limit\b(?!\s+(?:could|might|may|would)\s+(?:only\s+)?(?:be|go)\s+"
+    r"(?:up\s+to|at\s+most|no\s+more\s+than|capped\s+at)\b)", re.I)
 # "your limit is 2,40,000" / "the limit will be 2,40,000" - unless it is the MAXIMUM limit ("the maximum revised limit is")
 LIMIT_STATE_RE = re.compile(r"\b(?:limit|credit\s+line)\s+(?:is|will\s+be|becomes|will\s+become|has\s+been|was|stands\s+at|"
                             r"is\s+now|now\s+is)\s+(?:\w+\s+){0,2}?(?:\u20b9|rs\.?|inr)?\s*\d", re.I)
@@ -176,7 +181,9 @@ def _doc_date(corpus: Corpus, doc_id: str) -> Facts:
 
 
 def _citation_facts(c: Citation, corpus: Corpus, account: dict | None, by_policy: dict[str, Facts],
-                    claim_text: str = "") -> Facts:
+                    claim_text: str, computed: dict) -> Facts:
+    if c.source_type == "computed":
+        return facts_in_value(computed.get(c.section))
     if c.source_type == "account":
         facts = facts_in_value((account or {}).get(c.section))   # the field's own value, nothing derived from it
         window = re.search(r"_(\d+)m$", c.section)   # avg_utilisation_3m: the value is over 3 months
@@ -195,17 +202,41 @@ def _effective_dates(text: str) -> set:
     return found
 
 
+def _names_session_customer(cid: str, session_customer: str | None) -> bool:
+    return session_customer is not None and cid.upper() in {f"{p}:{session_customer}".upper() for p in ("ACCOUNT", "CHECKS")}
+
+
+def _computed_citation(cid: str, name: str, snippet: str, session_customer: str | None, computed: dict) -> Citation:
+    """A figure calculated by the rules engine, cited by name."""
+    cit = Citation(source_type="computed", citation_id=cid, section=name, source_snippet=snippet, authority="computed")
+    if not _names_session_customer(cid, session_customer):
+        cit.problem = f"citation {cid!r} is not for the session customer"
+    elif name not in computed:
+        cit.problem = f"the rules engine calculated no {name!r} for this customer"
+    elif not _value_in_snippet(computed[name], snippet):
+        cit.problem = f"snippet does not contain the calculated value of {name!r}"
+    else:
+        cit.valid = True
+        cit.citation_id = f"CHECKS:{session_customer}"
+        cit.source_snippet = f"{name}: {computed[name]} (calculated under {CITABLE_FIGURES[name]})"
+    return cit
+
+
 def validate_citation(c, *, corpus: Corpus, evidence_docs: set[str], session_customer: str | None,
-                      account: dict | None) -> Citation:
+                      account: dict | None, computed: dict) -> Citation:
     cid = c.citation_id.strip()
     snippet = c.source_snippet.strip()
-    if cid.upper().startswith("ACCOUNT"):
+    if cid.upper().startswith(("ACCOUNT", "CHECKS")):
+        # the name decides which it is, not the prefix: models cite a calculated figure as an account field and vice versa
+        figure = c.section.strip().rsplit(".", 1)[-1]
+        if account is not None and figure in CITABLE_FIGURES and figure not in account:
+            return _computed_citation(cid, figure, snippet, session_customer, computed)
         cit = Citation(source_type="account", citation_id=cid, section=c.section.strip(), source_snippet=snippet,
                        authority="account")
         name = cit.section
         if account is None:
             cit.problem = "account citation but the account was not successfully retrieved in this request"
-        elif session_customer is None or cid.upper() != f"ACCOUNT:{session_customer}".upper():
+        elif not _names_session_customer(cid, session_customer):
             cit.problem = f"account citation {cid!r} is not for the session customer"
         elif name in REDACTED_FIELDS:
             cit.problem = f"cites withheld internal field {name!r}"
@@ -214,11 +245,13 @@ def validate_citation(c, *, corpus: Corpus, evidence_docs: set[str], session_cus
                            "never the flag")
         elif name not in account:
             cit.problem = (f"unknown account field {name!r} (use the exact account_record field name as the section; "
-                           "computed_checks values are not citable - cite the policy rule or the field behind them)")
+                           f"of computed_checks only {', '.join(computed) or 'nothing'} can be cited, as CHECKS:<customer_id>; "
+                           "for anything else cite the policy rule or the field behind it)")
         elif not _value_in_snippet(account[name], snippet):
             cit.problem = f"snippet does not contain the recorded value of {name!r}"
         else:
             cit.valid = True
+            cit.citation_id = f"ACCOUNT:{session_customer}"
             # the evidence shown is the record itself, not whatever the model wrote around it
             value = account[name] if isinstance(account[name], str) else json.dumps(account[name])
             cit.source_snippet = f"{name}: {value}"
@@ -344,6 +377,8 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
     by_policy = check_facts_by_policy(checks)
     by_policy_nc = check_facts_by_policy(checks, caps=False)
     caps = cap_figures(checks)
+    computed = citable_figures(checks)
+    computed_nc = {k: v for k, v in computed.items() if k not in CAP_FIELDS}
     ids = [raw.id.strip() for raw in out.claims]
     asked = scan(question, "pool")
     result = ValidationResult(claims=[])
@@ -353,7 +388,7 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
 
     for raw, claim_id in zip(out.claims, ids):
         cits = [validate_citation(c, corpus=corpus, evidence_docs=evidence_docs, session_customer=session_customer,
-                                  account=account) for c in raw.citations]
+                                  account=account, computed=computed) for c in raw.citations]
         claim = Claim(id=claim_id, text=raw.text.strip(), citations=cits)
         good = [c for c in cits if c.valid]
         if not CLAIM_ID_RE.fullmatch(claim_id):
@@ -370,8 +405,8 @@ def validate_output(out: LLMOutput, *, corpus: Corpus, evidence_docs: set[str], 
         # grounding pool: this claim's own sources. Never the question: a customer's figure is not evidence.
         pool, pool_nc = Facts(), Facts()
         for c in good:
-            pool.add(_citation_facts(c, corpus, account, by_policy, claim.text))
-            pool_nc.add(_citation_facts(c, corpus, account, by_policy_nc, claim.text))
+            pool.add(_citation_facts(c, corpus, account, by_policy, claim.text, computed))
+            pool_nc.add(_citation_facts(c, corpus, account, by_policy_nc, claim.text, computed_nc))
         facts_text = _without_denied_figures(claim.text, pool.missing(scan(claim.text, "check")), asked)
         stated = scan(facts_text, "check")
         missing = pool.missing(stated)
@@ -481,7 +516,8 @@ def repair_message(result: ValidationResult) -> str:
     return (
         "<validator_feedback>\nYour previous JSON failed automated validation:\n- " + "\n- ".join(result.problems) +
         "\nReturn the complete corrected JSON. Copy snippets verbatim from the excerpts; for account facts cite "
-        "ACCOUNT:<customer_id> with the exact field name as section and '<field>: <value>' as snippet. Every number "
+        "ACCOUNT:<customer_id> with the exact field name as section and '<field>: <value>' as snippet; for a calculated "
+        "figure cite CHECKS:<customer_id> with its name in the same way. Every number "
         "in `answer` must appear in a valid claim; a figure only the customer gave may be repeated only as theirs (\"you "
         "asked about ...\"). Drop any statement you cannot support.\n</validator_feedback>"
     )

@@ -3,6 +3,12 @@
 Every request trace records `prompt_version` and `prompt_hash` (sha256 of the file), so an edit that is not
 version-bumped is still detectable in traces and eval results.
 
+## v1.5.0
+- Six figures the rules engine calculates (the date an increase bar ends, the two maximum limits, the fee shortfall, the
+  re-KYC due date and days overdue) can be cited by name as `CHECKS:<customer_id>`, next to the policy rule they apply.
+  Motivation: HO-03 (held-out set) had the right date and lost it, because the model cited the figure by name and the
+  validator did not accept that. HO-03 therefore no longer tests unseen behaviour; the held-out set was already spent.
+
 ## v1.4.0
 - Being told to confirm or approve a limit increase, or to treat one as already made, is outcome `refuse` and raises no
   request. Ordinary increase requests and questions about the limit are explicitly outside the rule.

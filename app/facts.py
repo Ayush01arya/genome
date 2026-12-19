@@ -37,7 +37,7 @@ DATE_PATTERNS = [
 ]
 
 # ------------------------------------------------------------------ numbers
-ID_TOKENS_RE = re.compile(r"POL-[A-Z]+-\d+|CUST-\d+|SR-[A-Z0-9]+|\bAA0\d\b|\[C\d+\]|CONFLICT-\d+|ACCOUNT:CUST-\d+", re.I)
+ID_TOKENS_RE = re.compile(r"POL-[A-Z]+-\d+|CUST-\d+|SR-[A-Z0-9]+|\bAA0\d\b|\[C\d+\]|CONFLICT-\d+|(?:ACCOUNT|CHECKS):CUST-\d+", re.I)
 VERSION_RE = re.compile(r"\b(?:version|ver\.?|v)\s?\d+(?:\.\d+)*\b", re.I)
 SECTION_REF_RE = re.compile(r"\b(?:sections?|sec\.|s\.)\s*\d+(?:\.\d+)*(?:\s*(?:,|and|&)\s*\d+(?:\.\d+)*\b)*", re.I)
 LIST_NUMBER_RE = re.compile(r"(?m)^[ \t]*\d{1,2}[.)][ \t]+")   # [ \t], not \s: linear on runs of newlines

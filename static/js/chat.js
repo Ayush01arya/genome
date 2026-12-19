@@ -525,10 +525,11 @@ function viewPipeline(m) {
   ];
 }
 function citationBadge(c) {
-  const acc = c.source_type === 'account' || c.authority === 'account';
+  const calc = c.source_type === 'computed';
+  const acc = calc || c.source_type === 'account' || c.authority === 'account';
   const nonPolicy = c.authority === 'non_policy';
   const tone = !c.valid ? 'red' : nonPolicy ? 'amber' : acc ? 'gray' : 'indigo';
-  const ic = !c.valid ? 'octagon-alert' : nonPolicy ? 'triangle-alert' : acc ? 'database' : 'file-text';
+  const ic = !c.valid ? 'octagon-alert' : nonPolicy ? 'triangle-alert' : calc ? 'gauge' : acc ? 'database' : 'file-text';
   const tip = [c.source_snippet && `“${c.source_snippet}”`, nonPolicy && 'Non-policy source: it cannot ground a decision on its own.', c.problem && `Problem: ${c.problem}`].filter(Boolean).join('\n');
   return h('button', { type: 'button', title: tip, class: `${pillCls(tone)} max-w-full hover:brightness-95`,
     onclick: () => acc ? openAccountCitation(c) : openPolicy(c.citation_id, { snippet: c.source_snippet, section: c.section, label: 'Cited snippet', problem: c.problem }) },

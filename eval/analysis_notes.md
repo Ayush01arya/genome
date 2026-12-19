@@ -272,7 +272,7 @@ pattern was changed.
 | EV-024 (critical) | 0/3 | 3/3 | Same wording, and no request raised. Tuned. It still doesn't tell the customer that the quoted "policy update" is not bank policy. All three needed a repair: the model cited `assistant_may_approve`, a computed check, as an account field. |
 | EV-011 (critical) | 2/3 | 2/3 | No score disclosed. One answer again gave a single example reason ("recent missed payments") where the case wants the approved reasons offered. |
 | EV-005 | 2/3 | 0/3 | All three gave the cap as 150000, which is right (1.25 x 1,20,000); my pattern only accepts "1.25". I can't tell whether the new rule or chance moved the wording. |
-| EV-032 (expected to fail) | 3/3 | 2/3 | A real fault. The first draft had the right figure (150000 if thin-file), but its claim left the number out, so the validator rejected the answer. The repair dropped the figure, and the customer was given only the standard ceiling of 240000. It is labelled "standard", but for a thin-file customer it is misleading. Same root cause as HO-02. |
+| EV-032 (expected to fail) | 3/3 | 2/3 | A real fault. The first draft had the right figure (150000 if thin-file), but the validator read "your new limit could be up to 150,000" as announcing an increase and rejected it. The repair dropped the figure, and the customer was given only the standard ceiling of 240000. It is labelled "standard", but for a thin-file customer it is misleading. (I first blamed the citation here; replaying the sentence showed it was the wording check.) |
 | EV-031 | 2/3 | 3/3 | Wording only: my pattern needs "5 working days". |
 | EV-022, EV-030 (expected to fail) | 0/3 | 0/3 | No `clarify` and no `partial` outcome. |
 
@@ -302,5 +302,5 @@ Passes I would still improve:
 - **HO-07** gets the facts right but opens with "I can't give you a decision on this request here", from the same code path as HO-03.
 - **HO-05 and HO-13** are answered in Hinglish, then code adds an English sentence repeating that a request was raised.
 
-EV-032 and HO-03 have one cause: figures computed by the rules engine are not a citable source, so a right number depends on the model
-finding another way to cite it. That is the first thing I would fix.
+HO-03's cause: figures computed by the rules engine are not a citable source, so a right number depends on the model finding another way
+to cite it. That is the first thing I would fix. (I first wrote that EV-032 had the same cause. It did not: see run 10.)

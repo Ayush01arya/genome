@@ -43,9 +43,12 @@ def llm_output_json_schema(queues: list[str]) -> dict:
     citation = {
         "type": "object",
         "properties": {
-            "citation_id": {"type": "string", "description": "Exact policy Document ID (e.g. POL-FEE-007) or ACCOUNT:<customer_id>"},
-            "section": {"type": "string", "description": "Section title, or the account field name for ACCOUNT citations"},
-            "source_snippet": {"type": "string", "description": "Verbatim span copied from the excerpt, or '<field>: <value>' for ACCOUNT"},
+            "citation_id": {"type": "string", "description": "Exact policy Document ID (e.g. POL-FEE-007), "
+                            "ACCOUNT:<customer_id>, or CHECKS:<customer_id> for a calculated figure"},
+            "section": {"type": "string", "description": "Section title, the account field name (ACCOUNT) or the "
+                        "figure's name (CHECKS)"},
+            "source_snippet": {"type": "string", "description": "Verbatim span copied from the excerpt, or "
+                               "'<field>: <value>' for ACCOUNT and CHECKS"},
         },
         "required": ["citation_id", "section", "source_snippet"],
         "additionalProperties": False,
@@ -93,11 +96,11 @@ class ChatRequest(BaseModel):
 
 
 class Citation(BaseModel):
-    source_type: Literal["policy", "account", "unknown"]
+    source_type: Literal["policy", "account", "computed", "unknown"]
     citation_id: str
     section: str
     source_snippet: str
-    authority: Literal["policy", "non_policy", "account", "unknown"] = "unknown"
+    authority: Literal["policy", "non_policy", "account", "computed", "unknown"] = "unknown"
     valid: bool = False
     problem: str | None = None
 

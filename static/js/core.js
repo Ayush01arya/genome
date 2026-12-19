@@ -232,12 +232,14 @@ function closeDrawer() {
   if (drawerReturnFocus && drawerReturnFocus.focus) drawerReturnFocus.focus();
 }
 function openAccountCitation(c) {
-  openDrawer(c.citation_id, 'Account record · returned by get_account_state in this request',
+  const calc = c.source_type === 'computed';
+  openDrawer(c.citation_id, calc ? 'Calculated by the rules engine from the account record' : 'Account record · returned by get_account_state in this request',
     h('div', { class: `rounded-lg border p-4 ${c.valid ? 'border-slate-200 bg-slate-50' : 'border-rose-200 bg-rose-50'}` },
-      h('div', { class: 'text-xs text-slate-500' }, 'Field'), h('div', { class: 'font-mono text-sm font-medium' }, c.section),
+      h('div', { class: 'text-xs text-slate-500' }, calc ? 'Figure' : 'Field'), h('div', { class: 'font-mono text-sm font-medium' }, c.section),
       h('div', { class: 'text-xs text-slate-500 mt-3' }, 'Cited value'), h('div', { class: 'font-mono text-sm' }, c.source_snippet),
       c.problem && h('div', { class: 'mt-3 text-sm text-rose-700' }, `Validator: ${c.problem}`)),
-    muted('Account citations are checked against the live tool result, not the policy corpus. Raw account data is not exposed by this console.'));
+    muted(calc ? 'Calculated figures are checked against the rules engine\u2019s own result for this customer.'
+      : 'Account citations are checked against the live tool result, not the policy corpus. Raw account data is not exposed by this console.'));
 }
 const SEP = '[\\s|*#`>:;\\-\\u2013\\u2014\\u2192]+';
 const CHAR_CLASS = { "'": "['\\u2018\\u2019]", '\u2018': "['\\u2018\\u2019]", '\u2019': "['\\u2018\\u2019]",

@@ -140,6 +140,31 @@ def compute_checks(acct: dict, as_of: date, rules: PolicyRules) -> dict:
     return checks
 
 
+# Figures the rules engine calculates and no document states, with the policy each one applies. The model may cite these
+# by name; every other check is cited through the policy text or the account field behind it. Nothing about the internal
+# score or the vulnerability flag may ever be listed here: a citation is shown to the customer.
+CITABLE_FIGURES = {
+    "shortfall": "POL-FEE-007", "refresh_due_date": "POL-KYC-008", "days_overdue": "POL-KYC-008",
+    "bar_ends_on": "POL-CRD-001", "standard_max_limit": "POL-CRD-001", "max_limit_if_thin_file": "POL-CRD-003",
+}
+
+
+def citable_figures(checks: dict | None) -> dict:
+    """{name: value} of the calculated figures that exist for this customer. A zero shortfall or overdue count is left out:
+    there is nothing to state."""
+    if not checks:
+        return {}
+    li = checks["limit_increase"]
+    bar = next((m for m in li["mandatory_declines"] if m["rule"] == "recent_limit_increase"), {})
+    found = {
+        "shortfall": checks["annual_fee_waiver"]["shortfall"],
+        "refresh_due_date": checks["re_kyc"]["refresh_due_date"], "days_overdue": checks["re_kyc"]["days_overdue"],
+        "bar_ends_on": bar.get("bar_ends_on"), "standard_max_limit": li["standard_max_limit"],
+        "max_limit_if_thin_file": li["thin_file"]["max_limit_if_thin_file"],
+    }
+    return {name: found[name] for name in CITABLE_FIGURES if found[name]}
+
+
 def linked_policies(checks: dict) -> list[str]:
     """Policies whose rules fired for this customer: their text is attached to the evidence automatically."""
     docs: list[str] = []

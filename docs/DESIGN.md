@@ -32,7 +32,9 @@ question ─► input screen ─► hybrid retrieval (BM25 + bge-small, RRF k=60
   a person. The internal score is redacted and the customer's name is dropped before the model sees the record.
 - **Strict output and validator** ([schemas.py](../app/schemas.py), [validator.py](../app/validator.py)):
   - Each citation must name a doc retrieved *in this request*, its snippet must appear verbatim in the cited section, and an
-    account citation grounds only its own field.
+    account citation grounds only its own field. Six figures the rules engine calculates (the date an increase bar ends, the two
+    maximum limits, the fee shortfall, the re-KYC due date and days overdue) can be cited by name as `CHECKS:<customer_id>`; they
+    are listed in `CITABLE_FIGURES`, and no internal result is on the list.
   - Every number and date must be traceable to the cited evidence, including Indian formats ("1,50,000", "3 lakh"). A figure
     only the customer gave must be attributed to them; a computed cap must be stated as a cap.
   - Guards ([guards.py](../app/guards.py)) cover approval language, hand-offs without a real request, score leaks, and sales
