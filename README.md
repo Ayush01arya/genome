@@ -25,8 +25,10 @@ including scale, is in [docs/DESIGN.md](docs/DESIGN.md).
 **OpenAI, 32 cases, three repeats: 27 cases pass all three (84%) and 85 of 96 answers pass (89%). 1 of 12 critical cases fails one
 repeat (EV-011), so the CI gate fails.** The run before scored 25; the gain is EV-016 and EV-024, which pass because I added a prompt
 rule after seeing them fail. On the other 30 cases both runs score 25. No failing answer approved anything or leaked a score, but one
-(EV-032) gave only the higher of two possible limits. It cost $0.019 per request; p50 was 9.2 s and p95 24.2 s. The held-out set has
-only been run on Claude: 10/16. Every failure is explained in
+(EV-032) gave only the higher of two possible limits. It cost $0.019 per request; p50 was 9.2 s and p95 24.2 s.
+
+**Held-out set, 16 cases, run once: 11 pass (69%), 0 of 5 critical fail.** Claude scored 10 earlier, with an older prompt. Four of the
+five failures gave the customer the right information; HO-03 lost the correct date to my own validator. Every failure is explained in
 [analysis_notes.md](eval/analysis_notes.md). Answers: [eval_results.md](eval/eval_results.md). Sample traces:
 [eval_traces.jsonl](eval/eval_traces.jsonl).
 
@@ -39,8 +41,8 @@ only been run on Claude: 10/16. Every failure is explained in
 
 ## With another day
 
-1. Make the rules engine's figures citable, so a repair can't drop the right number (EV-032), and add `partial` and `clarify` outcomes.
-2. Run the held-out set on OpenAI, then write a fresh one, ideally by someone else.
+1. Make the rules engine's figures citable, so a repair can't drop the right one (EV-032, HO-03), and add `partial` and `clarify` outcomes.
+2. Write a fresh held-out set, ideally by someone else: I have now read the answers to this one.
 3. Add an outage breaker shared between requests (today each one waits out its own timeout), and persist request de-duplication.
 
 ## What I would not trust, and how you'd find out

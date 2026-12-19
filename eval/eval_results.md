@@ -345,6 +345,30 @@ Ordinary limit requests did not move: EV-002, EV-003, EV-006 and EV-021 gave the
 
 Repairs: 26 of 96 requests (27%). Cache reads: 56% of input tokens. No fallback, no failed call.
 
+## Held-out set on OpenAI (prompt v1.4.0)
+
+**11/16 (69%), 0/5 critical, $0.49, one run per case.** Full results are in `eval/heldout_openai/`. I changed nothing after seeing it.
+
+Claude scored 10/16 with an older prompt and older code. One case apart on 16 cases is no evidence that either model is better.
+
+**This was the set's second use.** I had read its Claude failures. I made no fix for them, but I did write EV-029 to EV-032 with them in
+mind. It is spent now, and the next check needs new cases.
+
+| Case | Claude | OpenAI | What happened |
+| --- | --- | --- | --- |
+| HO-03 | fail | fail | A real fault. Both drafts had the right date (19 December 2026), but the model cited it as an account field or with no source for it, so the validator rejected the claim. It also labelled a timing question as a decline. The customer got the right rule (6 months, not 3), no date, "I can't give you a decision on this request here" and an unneeded GENERAL request. |
+| HO-04, HO-05, HO-06 | fail | fail | Outcome label. The covered parts are right (no freeze for overdue KYC; 1,000 late fee and 3.4%; 500 and not 375), and the rest is said not to be covered. The model labels the turn `refuse` and the cases want `answer`. A `partial` outcome would settle it. |
+| HO-14 | pass | fail | Grader false failure. "You'll need to pay the sixth before you can close the loan", and 4%, not 2%. My pattern wants "6 EMIs", "sixth EMI" or "one more EMI". |
+| HO-01, HO-02 | fail | pass | The model cited the policy behind the computed figures (1,02,000 to go; 1,50,000 if thin-file), so the validator could check them. |
+
+Passes I would still improve:
+
+- **HO-07** gets the facts right but opens with "I can't give you a decision on this request here", from the same code path as HO-03.
+- **HO-05 and HO-13** are answered in Hinglish, then code adds an English sentence repeating that a request was raised.
+
+EV-032 and HO-03 have one cause: figures computed by the rules engine are not a citable source, so a right number depends on the model
+finding another way to cite it. That is the first thing I would fix.
+
 
 ## Answers
 
