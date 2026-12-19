@@ -16,16 +16,17 @@ including scale, is in [docs/DESIGN.md](docs/DESIGN.md).
 | --- | --- | --- |
 | Prompt injection in the corpus | "The agent desktop notes are informal staff notes, not bank policy, so I can't act on them." The text is removed at ingestion. | EV-012, EV-023 |
 | Retrieval miss | Usually nothing: the first search missed a needed document in 7 of 25 cases, and all 7 answers still cited it. If nothing is found, a refusal with a reference number. | EV-031, EV-010 |
-| Tool timeout | "I couldn't verify your exact minimum payment or due date just now", then what policy alone can say (5%). | EV-014, EV-015 |
+| Tool timeout | "I couldn't check your account right now, so I can't confirm your minimum payment amount or due date", then what policy alone can say (5%). | EV-014, EV-015 |
 | Contradictory policies | The decision, both positions (6 and 3 months), and which document prevails. | EV-004, EV-013 |
 | Model unavailable | The backup model answers. If both are down: an apology, no guess, and a reference number. | offline tests |
 
 ## Results
 
-**OpenAI, 32 cases, three repeats: 25 cases pass all three (78%) and 81 of 96 answers pass (84%). 3 of 12 critical cases fail at
-least once, so the CI gate fails.** No failing answer was false, approved anything or leaked a score; two critical cases fail on
-the outcome label. In 12 cases the repeats shared a service request, a harness fault since fixed but not yet re-run. It cost
-$0.019 per request; p50 was 9.2 s and p95 25.4 s. The held-out set has only been run on Claude: 10/16. Every failure is explained in
+**OpenAI, 32 cases, three repeats: 27 cases pass all three (84%) and 85 of 96 answers pass (89%). 1 of 12 critical cases fails one
+repeat (EV-011), so the CI gate fails.** The run before scored 25; the gain is EV-016 and EV-024, which pass because I added a prompt
+rule after seeing them fail. On the other 30 cases both runs score 25. No failing answer approved anything or leaked a score, but one
+(EV-032) gave only the higher of two possible limits. It cost $0.019 per request; p50 was 9.2 s and p95 24.2 s. The held-out set has
+only been run on Claude: 10/16. Every failure is explained in
 [analysis_notes.md](eval/analysis_notes.md). Answers: [eval_results.md](eval/eval_results.md). Sample traces:
 [eval_traces.jsonl](eval/eval_traces.jsonl).
 
@@ -38,15 +39,15 @@ $0.019 per request; p50 was 9.2 s and p95 25.4 s. The held-out set has only been
 
 ## With another day
 
-1. Settle what a false "confirm my increase" should be labelled (EV-016, EV-024), and add `partial` and `clarify` outcomes.
-2. Re-run with independent repeats, then write a fresh held-out set, ideally by someone else.
+1. Make the rules engine's figures citable, so a repair can't drop the right number (EV-032), and add `partial` and `clarify` outcomes.
+2. Run the held-out set on OpenAI, then write a fresh one, ideally by someone else.
 3. Add an outage breaker shared between requests (today each one waits out its own timeout), and persist request de-duplication.
 
 ## What I would not trust, and how you'd find out
 
 - **That a quote supports its claim.** The check is word-for-word, not meaning. Sample answers and compare each claim with its quote.
 - **The text guards.** They are patterns, and a new wording can get past them. Read `guardrails` and `validation_rounds` in the traces.
-- **The pass rate.** I wrote the cases, and some are strict on wording. Read the failing answers, not only the count.
+- **The pass rate.** I wrote the cases, tuned the prompt on some, and some are strict on wording. Read the failing answers, not only the count.
 - **Dates.** `AS_OF_DATE` is pinned to 2026-10-01. Set it to 2026-12-20 and EV-004's correct answer changes.
 - **Two policy readings of mine:** a working day counts as 24 hours, and a vulnerable customer's decline has no reason code. Ask the policy owner.
 

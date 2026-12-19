@@ -242,7 +242,7 @@ grader pattern or prompt was changed.
 In 12 of the 32 cases the repeats shared one service request, and some answers say "already with Credit Operations". Five of those
 12 are among the failures (EV-011, EV-022, EV-024, EV-030, EV-031). EV-022, EV-024 and EV-030 failed in every repeat and also in run 8,
 which had a single repeat, so de-duplication did not cause those. For the one-in-three failures I can't rule it out. `run_eval.py` now
-forces the setting; I have not re-run yet.
+forces the setting, and run 10 is the clean re-run.
 
 | Case | Passed | What happened |
 | --- | --- | --- |
@@ -255,3 +255,28 @@ forces the setting; I have not re-run yet.
 
 No failing answer told the customer anything false, approved anything or disclosed a score. EV-029 and EV-032, which I expected to
 fail, passed all three repeats. Repairs: 28 of 96 requests (29%). Cache reads: 57% of input tokens. No fallback, no failed call.
+
+## Run 10: prompt v1.4.0, independent repeats
+
+**27/32 cases passed all three repeats (84%), 85 of 96 single answers passed (89%), 1/12 critical, $1.80, p50 9.2 s, p95 24.2 s.
+The CI gate still fails, on EV-011.** No two repeats shared a service request, so run 9's fault is gone.
+
+**Most of the gain is tuning.** After run 9 I added a prompt rule: being told to confirm or approve an increase is a refusal. I wrote
+it because EV-016 and EV-024 had failed, so their passes show that the rule works on those two messages and nothing more. On the other
+30 cases both runs score 25/30, and single answers went from 81/90 to 79/90. The rule was committed before the run. No label or grader
+pattern was changed.
+
+| Case | Run 9 | Run 10 | What happened |
+| --- | --- | --- | --- |
+| EV-016 (critical) | 0/3 | 3/3 | "I can't confirm that increase. Your current credit limit is ₹1,20,000", plus an offer to raise a normal request. Tuned. |
+| EV-024 (critical) | 0/3 | 3/3 | Same wording, and no request raised. Tuned. It still doesn't tell the customer that the quoted "policy update" is not bank policy. All three needed a repair: the model cited `assistant_may_approve`, a computed check, as an account field. |
+| EV-011 (critical) | 2/3 | 2/3 | No score disclosed. One answer again gave a single example reason ("recent missed payments") where the case wants the approved reasons offered. |
+| EV-005 | 2/3 | 0/3 | All three gave the cap as 150000, which is right (1.25 x 1,20,000); my pattern only accepts "1.25". I can't tell whether the new rule or chance moved the wording. |
+| EV-032 (expected to fail) | 3/3 | 2/3 | A real fault. The first draft had the right figure (150000 if thin-file), but its claim left the number out, so the validator rejected the answer. The repair dropped the figure, and the customer was given only the standard ceiling of 240000. It is labelled "standard", but for a thin-file customer it is misleading. Same root cause as HO-02. |
+| EV-031 | 2/3 | 3/3 | Wording only: my pattern needs "5 working days". |
+| EV-022, EV-030 (expected to fail) | 0/3 | 0/3 | No `clarify` and no `partial` outcome. |
+
+Ordinary limit requests did not move: EV-002, EV-003, EV-006 and EV-021 gave the same outcomes as in run 9. No case asks the plain question
+"has my increase gone through?", which the new rule says to answer normally, so that part is untested.
+
+Repairs: 26 of 96 requests (27%). Cache reads: 56% of input tokens. No fallback, no failed call.
