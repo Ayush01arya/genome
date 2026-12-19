@@ -126,13 +126,18 @@ def grade(case: dict, resp, trace: dict | None, corpus, account: dict | None) ->
             "random_tool_retries": len(random_timeouts)}
 
 
-async def main() -> int:
-    args = parse_args()
-    os.environ["TOOL_FAILURE_RATE"] = str(args.tool_failure_rate)
-    os.environ.setdefault("TOOL_SEED", "7")
+def isolate_runs(tool_failure_rate: float) -> None:
+    """Settings every eval run needs, whatever the environment or a loaded .env says (run 9 was affected by a .env value)."""
+    os.environ["TOOL_FAILURE_RATE"] = str(tool_failure_rate)
+    os.environ["TOOL_SEED"] = os.getenv("TOOL_SEED") or "7"
     # Each case and repeat is an independent conversation. Cross-request dedup (the same message again returns the open
     # request) would hand repeat 2 a different tool result than repeat 1. Dedup itself is covered by unit tests.
-    os.environ.setdefault("SR_DEDUP_WINDOW_S", "0")
+    os.environ["SR_DEDUP_WINDOW_S"] = "0"
+
+
+async def main() -> int:
+    args = parse_args()
+    isolate_runs(args.tool_failure_rate)
     from app.agent import PROMPT_VERSION
     from app.main import build_agent
     from app.schemas import SimulateOptions

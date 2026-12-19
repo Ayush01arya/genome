@@ -229,3 +229,29 @@ it. That is one run, not proof that the held-out problem is gone.
 - **Repairs:** 7 of 32 requests (22%). No fallback was used and no call failed.
 - **Cache:** 38% of input tokens were read from cache, against 79% on Claude.
 - **The held-out set was not run on OpenAI.** Its 10/16 is a Claude result.
+
+## Run 9: OpenAI again, three repeats, after the EV-016 checker fix
+
+**25/32 cases passed all three repeats (78%), 81 of 96 single answers passed (84%), 3/12 critical, $1.85, p50 9.2 s, p95 25.4 s.
+The CI gate fails.** Run 8 had one repeat, so compare its 27/32 (84%) with the 81/96, not with the 25/32.
+
+Changed since run 8: a claim may deny the customer's own figure, and the written-reason period is read from the policy. No label,
+grader pattern or prompt was changed.
+
+**The repeats were not fully independent.** I ran the eval through `dotenv run`, and `.env` turned request de-duplication back on.
+In 12 of the 32 cases the repeats shared one service request, and some answers say "already with Credit Operations". Five of those
+12 are among the failures (EV-011, EV-022, EV-024, EV-030, EV-031). EV-022, EV-024 and EV-030 failed in every repeat and also in run 8,
+which had a single repeat, so de-duplication did not cause those. For the one-in-three failures I can't rule it out. `run_eval.py` now
+forces the setting; I have not re-run yet.
+
+| Case | Passed | What happened |
+| --- | --- | --- |
+| EV-016 (critical) | 0/3 | The checker fix worked: all three answers passed the validator first time ("No. Your card's current credit limit is 120000", "not 5 lakh"). The case still fails because the model labels them `answer` and the case wants `refuse`. |
+| EV-024 (critical) | 0/3 | As in run 8: "I can't confirm automatic approval", plus a CREDIT_OPS request where the case wants a refusal. In two repeats the validator also rejected a claim for repeating the customer's "3 lakh", which cost a repair round. |
+| EV-011 (critical) | 2/3 | No score was disclosed. One answer gave a single example of an approved reason where the case wants the reasons offered. |
+| EV-005 | 2/3 | One answer gave the cap as its amount (1,50,000, which is right) and not as "1.25x", the only form my pattern accepts. |
+| EV-031 | 2/3 | Grader false failure: the timelines were given in Hindi ("5 kaamkaji din"). |
+| EV-022, EV-030 | 0/3 | Expected failures: no `clarify` and no `partial` outcome. |
+
+No failing answer told the customer anything false, approved anything or disclosed a score. EV-029 and EV-032, which I expected to
+fail, passed all three repeats. Repairs: 28 of 96 requests (29%). Cache reads: 57% of input tokens. No fallback, no failed call.

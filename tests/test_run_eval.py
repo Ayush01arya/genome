@@ -21,6 +21,19 @@ def grade(agent, accounts_data, **changes):
     return run_eval.grade(case, resp, agent.traces.get(resp.trace_id), agent.corpus, accounts_data.get(case["customer_id"]))
 
 
+def test_repeats_are_independent_even_if_the_env_file_turns_dedup_on(make_agent, monkeypatch):
+    for name, value in {"SR_DEDUP_WINDOW_S": "900", "TOOL_SEED": "", "TOOL_FAILURE_RATE": "0.0833"}.items():
+        monkeypatch.setenv(name, value)
+    run_eval.isolate_runs(0.0)
+    raise_it = [S.tools(("raise_service_request", {"customer_id": "CUST-2002", "category": "DISPUTES", "summary": "dispute"})),
+                S.final(llm_output(outcome="raise_request", answer="I've raised a dispute.", routing_queue="DISPUTES", claims=[claim(
+                    "C1", "Disputes go to the disputes queue.", cite("POL-SVC-006", "Body", "Transaction dispute -> DISPUTES"))]))]
+    agent = make_agent(raise_it * 2)
+    assert agent.settings.tool_failure_rate == 0 and agent.settings.tool_seed == 7
+    first, second = (ask(agent, "Not my purchase.", "CUST-2002").routing.request_id for _ in range(2))
+    assert first != second
+
+
 def test_a_correct_answer_passes(make_agent, accounts_data):
     result = grade(make_agent([S.final(MARKUP_OUT)]), accounts_data)
     assert result["passed"], result["failure_notes"]
