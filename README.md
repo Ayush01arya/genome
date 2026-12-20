@@ -1,11 +1,15 @@
 # GENOME: grounded service agent for a banking query
 
-[![The demo: a customer asks about an annual fee, and the agent answers with sources while the panel on the right shows each step it took](docs/demo/genome-demo-thumb.jpg)](docs/demo/genome-demo.mp4)
+<video src="docs/demo/genome-demo.webm" poster="docs/demo/genome-demo-thumb.jpg" controls width="100%">
+<a href="docs/demo/genome-demo.mp4"><img src="docs/demo/genome-demo-thumb.jpg" alt="The demo: a customer asks about an annual fee, and the agent answers with sources while the panel on the right shows each step it took"></a>
+</video>
 
-**[Watch the demo (6 minutes)](docs/demo/genome-demo.mp4).** It starts the app in PyCharm and runs the tests, then goes
-through every page: the overview, asking the agent questions, the Traces page (a record of every request) and the
-Evaluation page (the test results). The questions include what happens when the account system is slow, when a question
-tries to trick the agent, and when the main AI model is down.
+**Watch the demo (6 minutes).** It starts the app in PyCharm and runs the tests, then goes through every page: the
+overview, asking the agent questions, the Traces page (a record of every request) and the Evaluation page (the test
+results). The questions include what happens when the account system is slow, when a question tries to trick the agent,
+and when the main AI model is down. If the player above doesn't start, open the video file directly:
+[MP4](docs/demo/genome-demo.mp4) (plays in most video players) or [WebM](docs/demo/genome-demo.webm) (plays in any
+browser and in VS Code).
 
 ## What I built
 
@@ -22,6 +26,32 @@ needed. Every request leaves a trace with tokens, cost, latency and errors. More
 *How the parts fit together. The web pages and the test runner (left) use one Python service (middle). Inside it, the
 agent finds the policy text, looks up the customer's account, lets code make the yes-or-no decisions, and checks the
 answer before anyone sees it. Only one file talks to OpenAI (right).*
+
+### What happens to one question
+
+![Execution flow: the question is screened, the policy text is searched, the model answers in strict JSON and may call tools, the answer is checked and repaired once, then sent with its trace](docs/diagrams/animated-svg-execution-flow/renders/execution-flow.gif)
+
+*The question is checked for tricks, the matching policy text is found, and the model writes a draft, asking for a tool
+when it needs more. Code then checks every quote and every number. A draft that fails gets one more try, and anything
+still unsupported is removed. If both AI models are down, the customer gets an apology and a reference number instead
+of a guess. The browser sees each step as it happens, but sees the answer only after it has passed the checks.*
+
+### How the model uses its tools
+
+![Tool design: three strict tool definitions, a gateway that enforces tenancy, budget, ordering and errors, and the three tools with their upstream data](docs/diagrams/animated-svg-tool-design/renders/tool-design.gif)
+
+*The model can ask for three things: search the policies, look up the customer's account, and raise a service request.
+Every call goes through a gatekeeper. It can only touch the customer in this chat, and it caps how many calls are
+allowed. Lookups run side by side, while anything that changes data runs one at a time. When a tool fails, the model is
+told, and it has to say so instead of guessing.*
+
+### Key design decisions
+
+![Key design decisions: code decides and the model explains; nothing is shown before it is checked; policy figures come from the text; injection is stopped at ingestion; one file knows the provider; every request leaves a trace](docs/diagrams/animated-svg-key-decisions/renders/key-decisions.gif)
+
+*The six main choices. Code makes the decisions and the model only explains them. Nothing reaches the customer before
+it is checked. The numbers in the rules are read from the policy documents themselves. Instructions hidden inside a
+document are removed before anything is searched. Only one file talks to OpenAI. Every request leaves a record.*
 
 ## Results on OpenAI
 

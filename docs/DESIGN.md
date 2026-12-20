@@ -1,6 +1,21 @@
 # Design notes
 
-The detail behind the one-page [README](../README.md).
+The detail behind the one-page [README](../README.md). The [demo video](demo/genome-demo.mp4) shows the app running, and
+every diagram here is also in [diagrams](diagrams/) as an MP4 video and a still SVG.
+
+## What happens to one question
+
+![Execution flow: the question is screened, the policy text is searched, the model answers in strict JSON and may call tools, the answer is checked and repaired once, then sent with its trace](diagrams/animated-svg-execution-flow/renders/execution-flow.gif)
+
+*One question, start to finish. The question is checked for tricks, the matching policy text is found, and the model
+writes a draft. If it needs more, it asks for a tool: more policy text, the customer's account, or a service request.
+Code then checks every quote and every number. A draft that fails gets one more try, and anything still unsupported is
+removed. If both AI models are down, or the request runs past 120 seconds, the customer gets an apology and a reference
+number instead of a guess. The browser sees each step as it happens, but sees the answer only after it has passed the
+checks.*
+
+<details>
+<summary>Text version</summary>
 
 ```
 question ─► input screen ─► hybrid retrieval (BM25 + bge-small, RRF k=60) ─► LLM tool loop ─► validator ─► finalize ─► trace
@@ -8,7 +23,16 @@ question ─► input screen ─► hybrid retrieval (BM25 + bge-small, RRF k=60
                                    └──────────────── rules engine (policy_checks.py) ───────────┘
 ```
 
+</details>
+
 ## Components
+
+![Key design decisions: code decides and the model explains; nothing is shown before it is checked; policy figures come from the text; injection is stopped at ingestion; one file knows the provider; every request leaves a trace](diagrams/animated-svg-key-decisions/renders/key-decisions.gif)
+
+*The six main choices. Code makes the decisions and the model only explains them. Nothing reaches the customer before
+it is checked. The numbers in the rules are read from the policy documents themselves. Instructions hidden inside a
+document are removed before anything is searched. Only one file talks to OpenAI. Every request leaves a record.*
+
 
 - **Retrieval** ([retrieval.py](../app/retrieval.py)). Chunks keep the doc ID, section and authority. The model can call
   `search_policy` again when the first retrieval misses.
@@ -26,6 +50,14 @@ question ─► input screen ─► hybrid retrieval (BM25 + bge-small, RRF k=60
   - Service requests are de-duplicated per message and matter; code adds their references to the answer.
   - When a mandatory decline applies, code refuses a limit-increase request in every queue, including increases worded
     without "limit". CREDIT_OPS also fails closed when the account can't be checked, except for a request to *lower* the limit.
+
+  ![Tool design: three strict tool definitions, a gateway that enforces tenancy, budget, ordering and errors, and the three tools with their upstream data](diagrams/animated-svg-tool-design/renders/tool-design.gif)
+
+  *The model can ask for three things: search the policies, look up the customer's account, and raise a service
+  request. Every call goes through a gatekeeper first. It can only touch the customer in this chat, and it caps how many
+  calls are allowed. Lookups run side by side, while anything that changes data runs one at a time. When a tool fails,
+  the model is told, and it has to say so instead of guessing. A slow account lookup is tried twice, then skipped for the
+  rest of the request.*
 - **Rules engine** ([policy_checks.py](../app/policy_checks.py)). Computes mandatory declines, the increase bar, re-KYC, thin
   file, fee waiver, and whether each policy conflict matters for this customer. The model explains these outcomes and does not
   decide them. **Every decline is written by code** from them; a decline the rules do not support is downgraded and routed to
@@ -71,6 +103,10 @@ Quotes and counts are from the last eval run on OpenAI.
 | Model unavailable | The backup model answers. If both are down: an apology, no guess, and a reference number. | offline tests |
 
 ## Scale
+
+![Architecture trade-offs: for each choice, what it buys, what it costs, and the next step at scale](diagrams/animated-svg-architecture-tradeoffs/renders/architecture-tradeoffs.gif)
+
+*Each shortcut I took to keep this small, what it gives, what it costs, and what I would change for heavy traffic.*
 
 - **Caching.** OpenAI caches the repeated prompt prefix automatically. Next: retrieval and query embeddings keyed by
   `(corpus_hash, query)`, and account reads with a short TTL keyed by tenant. Never final answers, because they depend on
