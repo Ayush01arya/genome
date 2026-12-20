@@ -1,0 +1,37 @@
+# Runs the app behind a Traefik that is already on the server. No port is published: only Traefik can reach it, over HTTPS
+# and with a password, because the app has no login and every question costs money.
+# Needs in .env, next to this file: OPENAI_API_KEY, APP_HOST, TRAEFIK_NETWORK, CERT_RESOLVER, BASIC_AUTH_USERS.
+name: genome
+
+services:
+  genome:
+    build: .
+    container_name: genome
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["traces:/app/traces"]
+    networks: [proxy]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "${TRAEFIK_NETWORK:?set it in .env}"
+      traefik.http.routers.genome.rule: "Host(`${APP_HOST:?set it in .env}`)"
+      traefik.http.routers.genome.entrypoints: "${TRAEFIK_ENTRYPOINT:-websecure}"
+      traefik.http.routers.genome.tls.certresolver: "${CERT_RESOLVER:?set it in .env}"
+      traefik.http.routers.genome.middlewares: "genome-auth"
+      traefik.http.middlewares.genome-auth.basicauth.users: "${BASIC_AUTH_USERS:?set it in .env}"
+      traefik.http.services.genome.loadbalancer.server.port: "8000"
+
+networks:
+  proxy:
+    external: true
+    name: "${TRAEFIK_NETWORK:?set it in .env}"
+
+volumes:
+  traces:

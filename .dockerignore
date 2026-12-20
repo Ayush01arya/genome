@@ -1,0 +1,13 @@
+.env
+.git
+.venv
+.cache
+.idea
+.pytest_cache
+**/__pycache__
+traces
+tests
+eval/history
+eval/heldout
+eval/heldout_openai
+*.docx
