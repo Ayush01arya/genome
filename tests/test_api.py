@@ -150,7 +150,7 @@ def test_demo_page_and_video(api):
     client, _ = api()
     page = client.get("/demo/")
     assert page.status_code == 200 and 'id="demo-video"' in page.text
-    for name in ("genome-demo.mp4", "genome-demo.webm", "genome-demo-thumb.jpg"):
+    for name in ("genome-demo.mp4", "genome-demo.webm", "genome-demo-poster.jpg"):
         assert f"/demo/media/{name}" in page.text
     if not (DEMO_DIR / "genome-demo.mp4").exists():
         pytest.skip("docs/demo/genome-demo.mp4 not present")
