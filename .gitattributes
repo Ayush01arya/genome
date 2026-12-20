@@ -1,1 +1,7 @@
 * text=auto
+
+# read on Linux servers
+*.sh text eol=lf
+.env.example text eol=lf
+Dockerfile text eol=lf
+compose.yaml text eol=lf
