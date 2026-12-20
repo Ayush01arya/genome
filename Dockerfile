@@ -12,6 +12,8 @@ COPY eval/eval_results.json eval/eval_results.json
 
 RUN useradd --uid 10001 --no-create-home genome && mkdir -p .cache traces && chown genome:genome .cache traces
 USER genome
+# This user has no home folder, and the model download needs a writable one.
+ENV HF_HOME=/app/.cache/huggingface
 
 # Download the search model now, so a start needs no download. Without it the app would fall back to a non-semantic
 # search with only a warning, so the build fails instead.
