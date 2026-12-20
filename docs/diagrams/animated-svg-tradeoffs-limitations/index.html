@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="./theme.css" />
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./vendor/DrawSVGPlugin.min.js"></script>
+    <script src="./vendor/MotionPathPlugin.min.js"></script>
+    <!-- <script src="./vendor/MorphSVGPlugin.min.js"></script>  uncomment only if morphing -->
+    <style>
+      html, body { width: 1920px; height: 1080px; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="23"
+      data-width="1920"
+      data-height="1080"
+    >
+      <svg id="scene" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <defs>
+          <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="62%" stop-color="#1b2955"/><stop offset="100%" stop-color="#e81f76"/>
+          </linearGradient>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="halo-blur" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <filter id="card-shadow" x="-20%" y="-30%" width="140%" height="160%">
+            <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.07"/>
+          </filter>
+          
+          <symbol id="ic-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929L19.07 19.071"/></g></symbol>
+<symbol id="ic-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M8 2v3m8-3v3"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></g></symbol>
+<symbol id="ic-circle-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></g></symbol>
+<symbol id="ic-database" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></symbol>
+<symbol id="ic-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575a1 1 0 0 1 0 .696a10.8 10.8 0 0 1-1.444 2.49m-6.41-.679a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151a1 1 0 0 1 0-.696a10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"/></g></symbol>
+<symbol id="ic-file-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></g></symbol>
+<symbol id="ic-list-checks" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4M3 7l2 2l4-4"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></symbol>
+<symbol id="ic-quote" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1a6 6 0 0 0 6-6V5a2 2 0 0 0-2-2zM5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1a6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></symbol>
+<symbol id="ic-radio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16.247 7.761a6 6 0 0 1 0 8.478m2.828-11.306a10 10 0 0 1 0 14.134m-14.15 0a10 10 0 0 1 0-14.134m2.828 11.306a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></g></symbol>
+<symbol id="ic-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10"/></g></symbol>
+<symbol id="ic-shield-alert" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zm-8-5v4m0 4h.01"/></symbol>
+        </defs>
+        <g id="camera">
+          <rect id="cam-anchor" x="0" y="0" width="0.01" height="0.01" fill="none" stroke="none"/>
+          <g id="layer-regions"></g>
+          <g id="layer-halos"><rect id="halo-nb-0" x="33" y="272" width="894" height="120" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-nb-1" x="33" y="392" width="894" height="120" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-nb-2" x="33" y="512" width="894" height="120" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-nb-3" x="33" y="632" width="894" height="120" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-dt-0" x="953" y="272" width="934" height="96" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-dt-1" x="953" y="368" width="934" height="96" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-dt-2" x="953" y="464" width="934" height="96" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-dt-3" x="953" y="560" width="934" height="96" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-dt-4" x="953" y="656" width="934" height="96" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/></g>
+          <g id="layer-edges"></g>
+          <g id="layer-nodes"><g id="head-nb"><circle cx="62" cy="237" r="22" style="fill:#eef1f8"/><use href="#ic-ban" x="50.0" y="225.0" width="24" height="24" style="color:#1b2955" /><text x="98" y="246" style="font-size:26px;font-weight:700;fill:#000">Not built, and why</text></g><g id="nb-0" class="node"><rect x="40" y="279" width="880" height="106" filter="url(#card-shadow)"/><circle cx="80" cy="332.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-lock" x="69.0" y="321.0" width="22" height="22" style="color:#e81f76" /><text x="118" y="317" style="font-size:21px;font-weight:600;fill:#000">Login, PII masking, multi-turn memory</text><text x="118" y="347" style="font-size:19px;fill:#5c5c5c">Production needs them; this brief does not test them.</text></g><g id="nb-1" class="node"><rect x="40" y="399" width="880" height="106" filter="url(#card-shadow)"/><circle cx="80" cy="452.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-database" x="69.0" y="441.0" width="22" height="22" style="color:#e81f76" /><text x="118" y="437" style="font-size:21px;font-weight:600;fill:#000">A vector database</text><text x="118" y="467" style="font-size:19px;fill:#5c5c5c">18 chunks fit in memory as a numpy array.</text></g><g id="nb-2" class="node"><rect x="40" y="519" width="880" height="106" filter="url(#card-shadow)"/><circle cx="80" cy="572.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-radio" x="69.0" y="561.0" width="22" height="22" style="color:#e81f76" /><text x="118" y="557" style="font-size:21px;font-weight:600;fill:#000">Token streaming</text><text x="118" y="587" style="font-size:19px;fill:#5c5c5c">Text can&#x27;t be shown before it is checked, so stages stream instead.</text></g><g id="nb-3" class="node"><rect x="40" y="639" width="880" height="106" filter="url(#card-shadow)"/><circle cx="80" cy="692.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-scale" x="69.0" y="681.0" width="22" height="22" style="color:#e81f76" /><text x="118" y="677" style="font-size:21px;font-weight:600;fill:#000">An LLM judge</text><text x="118" y="707" style="font-size:19px;fill:#5c5c5c">It adds cost, and it would need calibrating first.</text></g><g id="head-dt"><circle cx="982" cy="237" r="22" style="fill:#fdf0f6"/><use href="#ic-eye-off" x="970.0" y="225.0" width="24" height="24" style="color:#e81f76" /><text x="1018" y="246" style="font-size:26px;font-weight:700;fill:#000">Don&#x27;t trust blindly, and how to check</text></g><g id="dt-0" class="node"><rect x="960" y="279" width="920" height="82" filter="url(#card-shadow)"/><circle cx="1000" cy="320.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-quote" x="989.0" y="309.0" width="22" height="22" style="color:#e81f76" /><text x="1038" y="317" style="font-size:21px;font-weight:600;fill:#000">That a quote supports its claim</text><text x="1038" y="347" style="font-size:19px;fill:#5c5c5c">The check compares words, not meaning. Read claims against quotes.</text></g><g id="dt-1" class="node"><rect x="960" y="375" width="920" height="82" filter="url(#card-shadow)"/><circle cx="1000" cy="416.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-shield-alert" x="989.0" y="405.0" width="22" height="22" style="color:#e81f76" /><text x="1038" y="413" style="font-size:21px;font-weight:600;fill:#000">The text guards</text><text x="1038" y="443" style="font-size:19px;fill:#5c5c5c">They are patterns; new wording can get past. Read guardrails in traces.</text></g><g id="dt-2" class="node"><rect x="960" y="471" width="920" height="82" filter="url(#card-shadow)"/><circle cx="1000" cy="512.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-list-checks" x="989.0" y="501.0" width="22" height="22" style="color:#e81f76" /><text x="1038" y="509" style="font-size:21px;font-weight:600;fill:#000">The pass rate</text><text x="1038" y="539" style="font-size:19px;fill:#5c5c5c">I wrote the cases. Read the failing answers, not only the count.</text></g><g id="dt-3" class="node"><rect x="960" y="567" width="920" height="82" filter="url(#card-shadow)"/><circle cx="1000" cy="608.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-calendar" x="989.0" y="597.0" width="22" height="22" style="color:#e81f76" /><text x="1038" y="605" style="font-size:21px;font-weight:600;fill:#000">Dates</text><text x="1038" y="635" style="font-size:19px;fill:#5c5c5c">AS_OF_DATE is pinned to 2026-10-01; on 2026-12-20, EV-004 changes.</text></g><g id="dt-4" class="node"><rect x="960" y="663" width="920" height="82" filter="url(#card-shadow)"/><circle cx="1000" cy="704.0" r="20" style="fill:#f5f6e4;stroke:none"/><use href="#ic-file-text" x="989.0" y="693.0" width="22" height="22" style="color:#e81f76" /><text x="1038" y="701" style="font-size:21px;font-weight:600;fill:#000">Two policy readings</text><text x="1038" y="731" style="font-size:19px;fill:#5c5c5c">A working day counts as 24 h; a vulnerable customer&#x27;s decline has no code.</text></g><g id="tile-0" class="node"><rect x="40" y="770" width="352" height="170" filter="url(#card-shadow)"/><text x="66" y="810" style="font-size:16px;font-weight:600;letter-spacing:.08em;fill:#e81f76">LIVE EVAL</text><text id="val-0" data-v="88" data-u="%" x="66" y="868" style="font-size:46px;font-weight:700;letter-spacing:-.02em;fill:#000"><tspan id="num-0">88</tspan>%</text><line x1="66" y1="892" x2="366" y2="892" style="stroke:#1b2955;stroke-opacity:.22;stroke-width:1"/><text x="66" y="922" style="font-family:JetBrains Mono,monospace;font-size:17px;fill:#5c5c5c">28 of 32, all 3 repeats</text></g><g id="tile-1" class="node"><rect x="412" y="770" width="352" height="170" filter="url(#card-shadow)"/><text x="438" y="810" style="font-size:16px;font-weight:600;letter-spacing:.08em;fill:#e81f76">HELD-OUT</text><text id="val-1" data-v="69" data-u="%" x="438" y="868" style="font-size:46px;font-weight:700;letter-spacing:-.02em;fill:#000"><tspan id="num-1">69</tspan>%</text><line x1="438" y1="892" x2="738" y2="892" style="stroke:#1b2955;stroke-opacity:.22;stroke-width:1"/><text x="438" y="922" style="font-family:JetBrains Mono,monospace;font-size:17px;fill:#5c5c5c">11 of 16, run once</text></g><g id="tile-2" class="node"><rect x="784" y="770" width="352" height="170" filter="url(#card-shadow)"/><text x="810" y="810" style="font-size:16px;font-weight:600;letter-spacing:.08em;fill:#e81f76">CRITICAL FAILS</text><text id="val-2" data-v="0" data-u="" x="810" y="868" style="font-size:46px;font-weight:700;letter-spacing:-.02em;fill:#000"><tspan id="num-2">0</tspan></text><line x1="810" y1="892" x2="1110" y2="892" style="stroke:#1b2955;stroke-opacity:.22;stroke-width:1"/><text x="810" y="922" style="font-family:JetBrains Mono,monospace;font-size:17px;fill:#5c5c5c">0 of 12 live, 0 of 5 held-out</text></g><g id="tile-3" class="node"><rect x="1156" y="770" width="352" height="170" filter="url(#card-shadow)"/><text x="1182" y="810" style="font-size:16px;font-weight:600;letter-spacing:.08em;fill:#e81f76">COST</text><text id="val-3" data-v="0.02" data-u="$" x="1182" y="868" style="font-size:46px;font-weight:700;letter-spacing:-.02em;fill:#000">$0.02</text><line x1="1182" y1="892" x2="1482" y2="892" style="stroke:#1b2955;stroke-opacity:.22;stroke-width:1"/><text x="1182" y="922" style="font-family:JetBrains Mono,monospace;font-size:17px;fill:#5c5c5c">per request, about</text></g><g id="tile-4" class="node"><rect x="1528" y="770" width="352" height="170" filter="url(#card-shadow)"/><text x="1554" y="810" style="font-size:16px;font-weight:600;letter-spacing:.08em;fill:#e81f76">LATENCY P50</text><text id="val-4" data-v="8.7" data-u=" s" x="1554" y="868" style="font-size:46px;font-weight:700;letter-spacing:-.02em;fill:#000">8.7 s</text><line x1="1554" y1="892" x2="1854" y2="892" style="stroke:#1b2955;stroke-opacity:.22;stroke-width:1"/><text x="1554" y="922" style="font-family:JetBrains Mono,monospace;font-size:17px;fill:#5c5c5c">p95 21.5 s</text></g></g>
+          <g id="layer-labels"><g id="footnote"><use href="#ic-circle-alert" x="40.0" y="973.0" width="24" height="24" style="color:#e81f76" /><text x="76" y="992" style="font-size:19px;fill:#3d3d3d">Trust the held-out number more: I changed the prompt or code after reading three failures in the live set,</text><text x="76" y="1022" style="font-size:19px;fill:#3d3d3d">and critical case EV-011 failed a repeat in each of the two runs before. Every failure is explained in eval/analysis_notes.md.</text></g></g>
+          <g id="layer-particles"></g>
+        </g>
+        <g id="hud">
+  <rect id="hud-stripe" x="0" y="0" width="1920" height="6" fill="url(#stripe)"/>
+  <g id="hud-eyebrow">
+    <rect x="72" y="44" width="297" height="38" rx="19" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/>
+    <circle cx="96" cy="63" r="4" style="fill:#e81f76"/>
+    <text x="112" y="70" style="font-size:17px;font-weight:500;fill:#000">GENOME · stated plainly</text>
+  </g>
+  <text id="hud-title" class="title" x="70" y="146">Trade-offs <tspan style="fill:#e81f76">&amp; Limitations</tspan></text>
+  <rect id="hud-bar" x="72" y="166" width="112" height="4" rx="2" fill="url(#stripe)"/></g>
+      </svg>
+    </div>
+
+    <!-- ════════════ TIMELINE (keep INLINE — `hyperframes snapshot` does not
+         execute external local scripts; render does, but snapshots are the
+         verification loop) ════════════ -->
+    <script>
+      gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+
+      /* ── CAMERA RIG (for large flows — see references/camera-large-flows.md)
+         All helpers tween ONLY #camera; HUD stays fixed. getBBox/getPointAtLength
+         are deterministic under the frame-seeking renderer. ──────────────── */
+      const __root = document.getElementById("root");
+      const __W = +__root.dataset.width, __H = +__root.dataset.height;
+      const CAM_EASE = "power3.inOut";
+
+      // zoom so `sel`'s bbox is centered; zoom = explicit factor, or auto-fit
+      function camFit(tl, sel, { zoom, at = ">", dur = 1.2, pad = 1.25, ease = CAM_EASE } = {}) {
+        const b = document.querySelector(sel).getBBox();
+        const z = zoom ?? Math.min(__W / (b.width * pad), __H / (b.height * pad), 2.2);
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      // fit the WHOLE scene (use when the diagram is larger than the canvas)
+      function camFitAll(tl, opts = {}) { return camFit(tl, "#camera", { pad: 1.08, ...opts }); }
+      // straight pan: keep current zoom, center on point (scene coords)
+      function camPanTo(tl, cx, cy, z, { at = ">", dur = 1.2, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      function camHome(tl, { at = ">", dur = 1.1, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: 1, x: 0, y: 0, duration: dur, ease }, at);
+      }
+      // follow-cam: track a path (the one a pulse rides) keeping it centered
+      function camFollow(tl, pathSel, { at = ">", dur = 2, zoom = 1.3, ease = "none" } = {}) {
+        const path = document.querySelector(pathSel);
+        const len = path.getTotalLength(), prog = { p: 0 };
+        return tl.to(prog, { p: 1, duration: dur, ease, onUpdate() {
+          const pt = path.getPointAtLength(prog.p * len);
+          gsap.set("#camera", { scale: zoom, x: __W / 2 - pt.x * zoom, y: __H / 2 - pt.y * zoom,
+            transformOrigin: "0 0" });
+        } }, at);
+      }
+      /* ═══ end camera rig ═══ */
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- GENOME helpers (deterministic: everything is placed on the paused master timeline) ----
+      function pulse(tl, sel, path, at, dur = 1.0, o = {}) {
+        tl.set(sel, { opacity: 1 }, at)
+          .to(sel, { motionPath: { path, align: path, alignOrigin: [0.5, 0.5],
+                     start: o.reverse ? 1 : 0, end: o.reverse ? 0 : 1 }, duration: dur, ease: "none" }, at)
+          .set(sel, { opacity: 0 }, at + dur);
+        return at + dur;
+      }
+      function glow(tl, name, at, hold = 1.0) {
+        tl.to("#halo-" + name, { opacity: 1, duration: 0.3, ease: "expo.out" }, at)
+          .to("#halo-" + name, { opacity: 0, duration: 0.5, ease: "power2.in" }, at + hold);
+      }
+      function draw(tl, id, at, dur = 0.55) {
+        const el = document.querySelector("#edge-" + id);
+        if (el.classList.contains("edge--dash"))   // DrawSVG would wipe the dashes: fade dashed edges in instead
+          tl.from(el, { opacity: 0, duration: dur, ease: "power1.inOut" }, at);
+        else
+          tl.from(el, { drawSVG: "0%", duration: dur, ease: "power1.inOut" }, at);
+        tl
+          .from("#head-" + id, { opacity: 0, scale: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "back.out(2)" }, at + dur - 0.08);
+        if (document.querySelector("#lab-" + id))
+          tl.from("#lab-" + id, { opacity: 0, duration: 0.35 }, at + dur * 0.6);
+      }
+      function pop(tl, sel, at, o = {}) {
+        tl.from(sel, { opacity: 0, y: o.y ?? 18, scale: o.scale ?? 0.92, transformOrigin: "50% 50%",
+                       duration: o.dur ?? 0.55, stagger: o.stagger ?? 0, ease: o.ease ?? "back.out(1.4)" }, at);
+      }
+      let __cap = null;
+      function cap(tl, id, at) {
+        if (__cap) tl.to("#cap-" + __cap, { opacity: 0, y: -8, duration: 0.3, ease: "power2.in" }, at - 0.3);
+        tl.fromTo("#cap-" + id, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, at);
+        __cap = id;
+      }
+      function capOff(tl, at) { if (__cap) tl.to("#cap-" + __cap, { opacity: 0, duration: 0.35 }, at); __cap = null; }
+      function header(tl) {
+        tl.from("#hud-stripe", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.7, ease: "power2.out" }, 0)
+          .from("#hud-eyebrow", { opacity: 0, y: 10, duration: 0.5 }, 0.15)
+          .from("#hud-title", { opacity: 0, y: 14, duration: 0.6 }, 0.25)
+          .from("#hud-bar", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.5 }, 0.6);
+      }
+
+
+      header(tl);
+      tl.from("#head-nb", { opacity: 0, x: -14, duration: 0.5 }, 0.8);
+      tl.from("[id^=nb-]", { opacity: 0, x: -18, duration: 0.5, stagger: 0.18, ease: "power3.out" }, 1.1);
+      tl.from("#head-dt", { opacity: 0, x: -14, duration: 0.5 }, 2.0);
+      tl.from("[id^=dt-]", { opacity: 0, x: -18, duration: 0.5, stagger: 0.18, ease: "power3.out" }, 2.3);
+      tl.from("[id^=tile-]", { opacity: 0, y: 18, duration: 0.5, stagger: 0.12, ease: "power3.out" }, 3.6);
+      // count the whole-number results up; the markup already holds the final values
+      document.querySelectorAll("[id^=num-]").forEach((el, i) => {
+        tl.from(el, { textContent: 0, snap: { textContent: 1 }, duration: 1.2, ease: "power2.out" }, 3.8 + i * 0.12);
+      });
+      tl.from("#footnote", { opacity: 0, y: 8, duration: 0.5 }, 5.4);
+      // walk the rows: what was left out, then what to check yourself
+      for (let i = 0; i < 4; i++) glow(tl, "nb-" + i, 6.4 + i * 1.5, 1.2);
+      for (let i = 0; i < 5; i++) glow(tl, "dt-" + i, 12.4 + i * 1.6, 1.3);
+
+      tl.to({}, { duration: Math.max(0.01, 23 - tl.duration()) });
+
+      // Determinism contract: paused + registered; key matches data-composition-id.
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+
+      // Browser preview fallback: autoplay when opened directly.
+      if (!window.__hyperframes && !navigator.webdriver) {
+        document.fonts.ready.then(() => tl.play());
+      }
+    </script>
+  </body>
+</html>

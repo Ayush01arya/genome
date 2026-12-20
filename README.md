@@ -1,5 +1,12 @@
 # GENOME: grounded service agent for a banking query
 
+[![The demo: a customer asks about an annual fee, and the agent answers with sources while the panel on the right shows each step it took](docs/demo/genome-demo-thumb.jpg)](docs/demo/genome-demo.mp4)
+
+**[Watch the demo (6 minutes)](docs/demo/genome-demo.mp4).** It starts the app in PyCharm and runs the tests, then goes
+through every page: the overview, asking the agent questions, the Traces page (a record of every request) and the
+Evaluation page (the test results). The questions include what happens when the account system is slow, when a question
+tries to trick the agent, and when the main AI model is down.
+
 ## What I built
 
 A FastAPI agent that answers a card customer's question only from the 12 policy documents and that customer's account record.
@@ -9,6 +16,12 @@ has a source; what fails is repaired once or removed. Eligibility, dates and dec
 documents, not decided by the model. When it can't ground an answer it refuses, and passes the question to a person if one is
 needed. Every request leaves a trace with tokens, cost, latency and errors. More: [design and scale](docs/DESIGN.md),
 [what the customer sees when it breaks](docs/DESIGN.md#what-the-customer-sees-when-it-breaks).
+
+![Architecture: the web pages and the test runner call one FastAPI service; inside it, the agent loop uses retrieval, the tools, the rules engine, the validator and tracing, and only the LLM layer talks to OpenAI](docs/diagrams/animated-svg-architecture/renders/architecture.gif)
+
+*How the parts fit together. The web pages and the test runner (left) use one Python service (middle). Inside it, the
+agent finds the policy text, looks up the customer's account, lets code make the yes-or-no decisions, and checks the
+answer before anyone sees it. Only one file talks to OpenAI (right).*
 
 ## Results on OpenAI
 
@@ -23,6 +36,11 @@ critical case (EV-011) failed a repeat in each of the two runs before. About $0.
 [Every failure explained](eval/analysis_notes.md), [answers](eval/eval_results.md), [sample traces](eval/eval_traces.jsonl).
 
 ## What I did not build, and why
+
+![Trade-offs and limitations: what was left out and why, what not to trust and how to check it, and the headline results](docs/diagrams/animated-svg-tradeoffs-limitations/renders/tradeoffs-limitations.gif)
+
+*This section and the next one in a single picture: what I left out on purpose, what you should check for yourself
+instead of taking my word for it, and the main results.*
 
 - **Login, PII masking, multi-turn memory.** Production needs them; this brief doesn't test them.
 - **A vector database.** 18 chunks fit in memory.

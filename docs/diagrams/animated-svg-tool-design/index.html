@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="./theme.css" />
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./vendor/DrawSVGPlugin.min.js"></script>
+    <script src="./vendor/MotionPathPlugin.min.js"></script>
+    <!-- <script src="./vendor/MorphSVGPlugin.min.js"></script>  uncomment only if morphing -->
+    <style>
+      html, body { width: 1920px; height: 1080px; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <svg id="scene" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <defs>
+          <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="62%" stop-color="#1b2955"/><stop offset="100%" stop-color="#e81f76"/>
+          </linearGradient>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="halo-blur" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <filter id="card-shadow" x="-20%" y="-30%" width="140%" height="160%">
+            <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.07"/>
+          </filter>
+          
+          <symbol id="ic-arrow-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-7-7l7 7l-7 7"/></symbol>
+<symbol id="ic-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929L19.07 19.071"/></g></symbol>
+<symbol id="ic-circle-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m16 9l-5.5 5.5L8 12"/></g></symbol>
+<symbol id="ic-circle-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9l-6 6m0-6l6 6"/></g></symbol>
+<symbol id="ic-database" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g></symbol>
+<symbol id="ic-file-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></g></symbol>
+<symbol id="ic-gauge" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+<symbol id="ic-hard-drive" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 16h.01m-7.798-4.423a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zm19.734.436H2.054M6 16h.01"/></symbol>
+<symbol id="ic-list-checks" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4M3 7l2 2l4-4"/></symbol>
+<symbol id="ic-list-ordered" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5h10m-10 7h10m-10 7h10M4 4h1v5M4 9h2m.5 11H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></symbol>
+<symbol id="ic-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m17 2l4 4l-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4l4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></g></symbol>
+<symbol id="ic-shield-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12l2 2l4-4"/></g></symbol>
+<symbol id="ic-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4"/><circle cx="4" cy="20" r="2"/></g></symbol>
+<symbol id="ic-split" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 3h5v5M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3m12 6l6-6"/></g></symbol>
+<symbol id="ic-triangle-alert" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01"/></symbol>
+        </defs>
+        <g id="camera">
+          <rect id="cam-anchor" x="0" y="0" width="0.01" height="0.01" fill="none" stroke="none"/>
+          <g id="layer-regions"><g id="region-model" class="region"><rect x="30" y="205" width="330" height="705"/><text class="region-title" x="52" y="239">MODEL</text></g><g id="region-gateway" class="region"><rect x="390" y="205" width="500" height="705"/><text class="region-title" x="412" y="239">GATEWAY · AGENT.PY</text></g><g id="region-tools" class="region"><rect x="920" y="205" width="560" height="705"/><text class="region-title" x="942" y="239">TOOLS · APP/TOOLS.PY</text></g><g id="region-upstream" class="region"><rect x="1510" y="205" width="380" height="705"/><text class="region-title" x="1532" y="239">UPSTREAM</text></g></g>
+          <g id="layer-halos"><rect id="halo-model" x="43" y="463" width="304" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-schema" x="43" y="243" width="304" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-gateway" x="403" y="243" width="474" height="614" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-search" x="933" y="243" width="534" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-account" x="933" y="448" width="534" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-sr" x="933" y="653" width="534" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-index" x="1523" y="243" width="354" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-accounts" x="1523" y="448" width="354" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-queues" x="1523" y="653" width="354" height="204" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/></g>
+          <g id="layer-edges"><path id="edge-schema-model" class="edge edge--soft" d="M195.0,400.0 L195.0,461.0"/><g transform="translate(195.0,470.0) rotate(90.0)"><path id="head-schema-model" class="edge-head edge-head--soft" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-model-gateway" class="edge" d="M340.0,545.0 L401.0,545.0"/><g transform="translate(410.0,545.0) rotate(0.0)"><path id="head-model-gateway" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-model-result" class="edge edge--soft" d="M195.0,620.0 L195.0,691.0"/><g transform="translate(195.0,700.0) rotate(90.0)"><path id="head-model-result" class="edge-head edge-head--soft" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-gateway-search" class="edge" d="M870.0,345.0 L931.0,345.0"/><g transform="translate(940.0,345.0) rotate(0.0)"><path id="head-gateway-search" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-gateway-account" class="edge" d="M870.0,550.0 L931.0,550.0"/><g transform="translate(940.0,550.0) rotate(0.0)"><path id="head-gateway-account" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-gateway-sr" class="edge" d="M870.0,755.0 L931.0,755.0"/><g transform="translate(940.0,755.0) rotate(0.0)"><path id="head-gateway-sr" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-search-index" class="edge" d="M1460.0,345.0 L1521.0,345.0"/><g transform="translate(1530.0,345.0) rotate(0.0)"><path id="head-search-index" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-account-accounts" class="edge" d="M1460.0,550.0 L1521.0,550.0"/><g transform="translate(1530.0,550.0) rotate(0.0)"><path id="head-account-accounts" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-sr-queues" class="edge" d="M1460.0,755.0 L1521.0,755.0"/><g transform="translate(1530.0,755.0) rotate(0.0)"><path id="head-sr-queues" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g></g>
+          <g id="layer-nodes"><g id="node-model" class="node node--hub"><rect x="50" y="470" width="290" height="150" filter="url(#card-shadow)"/><circle cx="94" cy="514" r="22" style="fill:#ffffff;stroke:none"/><use href="#ic-sparkles" x="82.0" y="502.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="130" y="523" style="fill:#1b2955">Model turn</text><text class="t-mono" x="74" y="568" style="fill:#1b2955">tool_use blocks</text><text class="t-detail" x="74" y="599" style="fill:#1b2955">OpenAI Responses</text></g><g id="node-schema" class="node"><rect x="50" y="250" width="290" height="150" filter="url(#card-shadow)"/><circle cx="94" cy="294" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-list-checks" x="82.0" y="282.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="130" y="303" style="fill:#000">3 tool defs</text><text class="t-mono" x="74" y="348">strict: true</text><text class="t-detail" x="74" y="379">queue is an enum</text></g><g id="node-result" class="node node--ghost"><rect x="50" y="700" width="290" height="150"/><use href="#ic-arrow-right" x="74.0" y="724.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="108" y="745" style="font-size:22px">tool_result</text><text class="t-detail" x="74" y="790">errors come back too,</text><text class="t-detail" x="74" y="822">and must be respected</text></g><g id="node-gateway" class="node"><rect x="410" y="250" width="460" height="600" filter="url(#card-shadow)"/><circle cx="454" cy="294" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-shield-check" x="442.0" y="282.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="490" y="303">Tool gateway</text><text class="t-mono" x="434" y="348">_exec_tools(), _exec_tool()</text><g id="rule-0"><line x1="434" y1="374" x2="846" y2="374" style="stroke:#ebebeb;stroke-width:1"/><circle cx="450" cy="406" r="17" style="fill:#eef1f8;stroke:none"/><use href="#ic-lock" x="440.0" y="396.0" width="20" height="20" style="color:#1b2955" /><text x="482" y="400" style="font-size:20px;font-weight:600;fill:#000">Tenancy</text><text x="482" y="428" style="font-size:19px;fill:#5c5c5c">session customer only</text></g><g id="rule-1"><line x1="434" y1="466" x2="846" y2="466" style="stroke:#ebebeb;stroke-width:1"/><circle cx="450" cy="498" r="17" style="fill:#eef1f8;stroke:none"/><use href="#ic-gauge" x="440.0" y="488.0" width="20" height="20" style="color:#1b2955" /><text x="482" y="492" style="font-size:20px;font-weight:600;fill:#000">Budget</text><text x="482" y="520" style="font-size:19px;fill:#5c5c5c">5 per turn, 10 per request</text></g><g id="rule-2"><line x1="434" y1="558" x2="846" y2="558" style="stroke:#ebebeb;stroke-width:1"/><circle cx="450" cy="590" r="17" style="fill:#eef1f8;stroke:none"/><use href="#ic-split" x="440.0" y="580.0" width="20" height="20" style="color:#1b2955" /><text x="482" y="584" style="font-size:20px;font-weight:600;fill:#000">Ordering</text><text x="482" y="612" style="font-size:19px;fill:#5c5c5c">reads in parallel, writes in order</text></g><g id="rule-3"><line x1="434" y1="650" x2="846" y2="650" style="stroke:#ebebeb;stroke-width:1"/><circle cx="450" cy="682" r="17" style="fill:#eef1f8;stroke:none"/><use href="#ic-list-ordered" x="440.0" y="672.0" width="20" height="20" style="color:#1b2955" /><text x="482" y="676" style="font-size:20px;font-weight:600;fill:#000">Priority</text><text x="482" y="704" style="font-size:19px;fill:#5c5c5c">over budget, writes run first</text></g><g id="rule-4"><line x1="434" y1="742" x2="846" y2="742" style="stroke:#ebebeb;stroke-width:1"/><circle cx="450" cy="774" r="17" style="fill:#eef1f8;stroke:none"/><use href="#ic-ban" x="440.0" y="764.0" width="20" height="20" style="color:#1b2955" /><text x="482" y="768" style="font-size:20px;font-weight:600;fill:#000">Errors</text><text x="482" y="796" style="font-size:19px;fill:#5c5c5c">UpstreamTimeout, Rejected, no stack</text></g></g><g id="node-search" class="node"><rect x="940" y="250" width="520" height="190" filter="url(#card-shadow)"/><rect x="940" y="250" width="6" height="190" style="fill:#1b2955;stroke:none;rx:0"/><text x="968" y="296" style="font-family:JetBrains Mono,monospace;font-size:23px;fill:#1b2955">search_policy(query)</text><circle cx="974" cy="333" r="4" style="fill:#cddd00"/><text x="990" y="340" style="font-size:20px;fill:#3d3d3d">hybrid search, top 4 excerpts</text><circle cx="974" cy="367" r="4" style="fill:#cddd00"/><text x="990" y="374" style="font-size:20px;fill:#3d3d3d">citable only if retrieved this request</text><circle cx="974" cy="401" r="4" style="fill:#cddd00"/><text x="990" y="408" style="font-size:20px;fill:#3d3d3d">can be called again with new words</text></g><g id="node-account" class="node"><rect x="940" y="455" width="520" height="190" filter="url(#card-shadow)"/><rect x="940" y="455" width="6" height="190" style="fill:#1b2955;stroke:none;rx:0"/><text x="968" y="501" style="font-family:JetBrains Mono,monospace;font-size:23px;fill:#1b2955">get_account_state(customer_id)</text><circle cx="974" cy="538" r="4" style="fill:#cddd00"/><text x="990" y="545" style="font-size:20px;fill:#3d3d3d">2.5 s deadline, 2 attempts</text><circle cx="974" cy="572" r="4" style="fill:#cddd00"/><text x="990" y="579" style="font-size:20px;fill:#3d3d3d">then a per-request circuit breaker</text><circle cx="974" cy="606" r="4" style="fill:#cddd00"/><text x="990" y="613" style="font-size:20px;fill:#3d3d3d">score withheld, name never sent</text></g><g id="node-sr" class="node"><rect x="940" y="660" width="520" height="190" filter="url(#card-shadow)"/><rect x="940" y="660" width="6" height="190" style="fill:#1b2955;stroke:none;rx:0"/><text x="968" y="706" style="font-family:JetBrains Mono,monospace;font-size:23px;fill:#1b2955">raise_service_request(…)</text><circle cx="974" cy="743" r="4" style="fill:#cddd00"/><text x="990" y="750" style="font-size:20px;fill:#3d3d3d">queue must be one of 7 in POL-SVC-006</text><circle cx="974" cy="777" r="4" style="fill:#cddd00"/><text x="990" y="784" style="font-size:20px;fill:#3d3d3d">de-duplicated per message and matter</text><circle cx="974" cy="811" r="4" style="fill:#cddd00"/><text x="990" y="818" style="font-size:20px;fill:#3d3d3d">CREDIT_OPS fails closed on declines</text></g><g id="node-index" class="node"><rect x="1530" y="250" width="340" height="190" filter="url(#card-shadow)"/><circle cx="1574" cy="294" r="22" style="fill:#eef1f8;stroke:none"/><use href="#ic-database" x="1562.0" y="282.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="1610" y="303" style="fill:#000">Hybrid index</text><text class="t-mono" x="1554" y="348">18 chunks, numpy</text></g><g id="node-accounts" class="node"><rect x="1530" y="455" width="340" height="190" filter="url(#card-shadow)"/><circle cx="1574" cy="499" r="22" style="fill:#eef1f8;stroke:none"/><use href="#ic-hard-drive" x="1562.0" y="487.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="1610" y="508" style="fill:#000">accounts.json</text><text class="t-mono" x="1554" y="553">400 ms, 1 in 12 fail</text></g><g id="node-queues" class="node"><rect x="1530" y="660" width="340" height="190" filter="url(#card-shadow)"/><circle cx="1574" cy="704" r="22" style="fill:#eef1f8;stroke:none"/><use href="#ic-file-text" x="1562.0" y="692.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="1610" y="713" style="fill:#000">POL-SVC-006</text><text class="t-mono" x="1554" y="758">7 queues + SLA text</text></g></g>
+          <g id="layer-labels"><g id="badge-ex" style="opacity:0"><rect x="1550" y="386" width="265" height="38" rx="19" style="fill:#ecfdf5;stroke:#059669;stroke-width:1"/><use href="#ic-circle-check" x="1562.0" y="395.0" width="20" height="20" style="color:#059669" /><text x="1590" y="412" style="font-size:18px;font-weight:500;fill:#059669">4 excerpts returned</text></g><g id="badge-t1" style="opacity:0"><rect x="1550" y="591" width="265" height="38" rx="19" style="fill:#fff1f2;stroke:#be123c;stroke-width:1"/><use href="#ic-circle-x" x="1562.0" y="600.0" width="20" height="20" style="color:#be123c" /><text x="1590" y="617" style="font-size:18px;font-weight:500;fill:#be123c">attempt 1 timed out</text></g><g id="badge-t2" style="opacity:0"><rect x="1550" y="591" width="265" height="38" rx="19" style="fill:#fff1f2;stroke:#be123c;stroke-width:1"/><use href="#ic-circle-x" x="1562.0" y="600.0" width="20" height="20" style="color:#be123c" /><text x="1590" y="617" style="font-size:18px;font-weight:500;fill:#be123c">attempt 2 timed out</text></g><g id="badge-brk" style="opacity:0"><rect x="1550" y="591" width="188" height="38" rx="19" style="fill:#fffbeb;stroke:#92400e;stroke-width:1"/><use href="#ic-triangle-alert" x="1562.0" y="600.0" width="20" height="20" style="color:#92400e" /><text x="1590" y="617" style="font-size:18px;font-weight:500;fill:#92400e">breaker open</text></g><g id="badge-sr" style="opacity:0"><rect x="1550" y="796" width="298" height="38" rx="19" style="fill:#ecfdf5;stroke:#059669;stroke-width:1"/><use href="#ic-circle-check" x="1562.0" y="805.0" width="20" height="20" style="color:#059669" /><text x="1590" y="822" style="font-size:18px;font-weight:500;fill:#059669">SR-7F2A19C4 · DISPUTES</text></g><g id="badge-dup" style="opacity:0"><rect x="1550" y="796" width="309" height="38" rx="19" style="fill:#eef1f8;stroke:#1b2955;stroke-width:1"/><use href="#ic-repeat" x="1562.0" y="805.0" width="20" height="20" style="color:#1b2955" /><text x="1590" y="822" style="font-size:18px;font-weight:500;fill:#1b2955">retry: same SR, no copy</text></g><g id="badge-deg" style="opacity:0"><rect x="62" y="862" width="232" height="38" rx="19" style="fill:#fffbeb;stroke:#92400e;stroke-width:1"/><use href="#ic-triangle-alert" x="74.0" y="871.0" width="20" height="20" style="color:#92400e" /><text x="102" y="888" style="font-size:18px;font-weight:500;fill:#92400e">degraded_timeout</text></g><g id="contract-note"><use href="#ic-file-text" x="40.0" y="950.0" width="26" height="26" style="color:#e81f76" /><text x="80" y="971" style="font-size:20px;fill:#3d3d3d">Supplied contracts unchanged (data/tools.md): <tspan style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">get_account_state</tspan> raises CustomerNotFound / UpstreamTimeout (~1 in 12);</text><text x="80" y="1005" style="font-size:20px;fill:#3d3d3d"><tspan style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">raise_service_request</tspan> raises InvalidCategory and never guesses a queue. The model sees one more tool, <tspan style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">search_policy</tspan>.</text></g></g>
+          <g id="layer-particles"><circle id="pulse-1" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/><circle id="pulse-2" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/><circle id="pulse-3" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/></g>
+        </g>
+        <g id="hud">
+  <rect id="hud-stripe" x="0" y="0" width="1920" height="6" fill="url(#stripe)"/>
+  <g id="hud-eyebrow">
+    <rect x="72" y="44" width="422" height="38" rx="19" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/>
+    <circle cx="96" cy="63" r="4" style="fill:#e81f76"/>
+    <text x="112" y="70" style="font-size:17px;font-weight:500;fill:#000">GENOME · how the model touches data</text>
+  </g>
+  <text id="hud-title" class="title" x="70" y="146">Tool Design <tspan style="fill:#e81f76">&amp; Usage</tspan></text>
+  <rect id="hud-bar" x="72" y="166" width="112" height="4" rx="2" fill="url(#stripe)"/><g id="cap-1" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">1</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">One gateway runs every tool call the model makes</text></g><g id="cap-2" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">2</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">search_policy: what it returns becomes citable evidence</text></g><g id="cap-3" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">3</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">get_account_state: two tries, then the breaker opens</text></g><g id="cap-4" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">4</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">raise_service_request: a retry never makes a copy</text></g><g id="cap-5" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">5</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">Every outcome returns as a tool_result</text></g></g>
+      </svg>
+    </div>
+
+    <!-- ════════════ TIMELINE (keep INLINE — `hyperframes snapshot` does not
+         execute external local scripts; render does, but snapshots are the
+         verification loop) ════════════ -->
+    <script>
+      gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+
+      /* ── CAMERA RIG (for large flows — see references/camera-large-flows.md)
+         All helpers tween ONLY #camera; HUD stays fixed. getBBox/getPointAtLength
+         are deterministic under the frame-seeking renderer. ──────────────── */
+      const __root = document.getElementById("root");
+      const __W = +__root.dataset.width, __H = +__root.dataset.height;
+      const CAM_EASE = "power3.inOut";
+
+      // zoom so `sel`'s bbox is centered; zoom = explicit factor, or auto-fit
+      function camFit(tl, sel, { zoom, at = ">", dur = 1.2, pad = 1.25, ease = CAM_EASE } = {}) {
+        const b = document.querySelector(sel).getBBox();
+        const z = zoom ?? Math.min(__W / (b.width * pad), __H / (b.height * pad), 2.2);
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      // fit the WHOLE scene (use when the diagram is larger than the canvas)
+      function camFitAll(tl, opts = {}) { return camFit(tl, "#camera", { pad: 1.08, ...opts }); }
+      // straight pan: keep current zoom, center on point (scene coords)
+      function camPanTo(tl, cx, cy, z, { at = ">", dur = 1.2, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      function camHome(tl, { at = ">", dur = 1.1, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: 1, x: 0, y: 0, duration: dur, ease }, at);
+      }
+      // follow-cam: track a path (the one a pulse rides) keeping it centered
+      function camFollow(tl, pathSel, { at = ">", dur = 2, zoom = 1.3, ease = "none" } = {}) {
+        const path = document.querySelector(pathSel);
+        const len = path.getTotalLength(), prog = { p: 0 };
+        return tl.to(prog, { p: 1, duration: dur, ease, onUpdate() {
+          const pt = path.getPointAtLength(prog.p * len);
+          gsap.set("#camera", { scale: zoom, x: __W / 2 - pt.x * zoom, y: __H / 2 - pt.y * zoom,
+            transformOrigin: "0 0" });
+        } }, at);
+      }
+      /* ═══ end camera rig ═══ */
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- GENOME helpers (deterministic: everything is placed on the paused master timeline) ----
+      function pulse(tl, sel, path, at, dur = 1.0, o = {}) {
+        tl.set(sel, { opacity: 1 }, at)
+          .to(sel, { motionPath: { path, align: path, alignOrigin: [0.5, 0.5],
+                     start: o.reverse ? 1 : 0, end: o.reverse ? 0 : 1 }, duration: dur, ease: "none" }, at)
+          .set(sel, { opacity: 0 }, at + dur);
+        return at + dur;
+      }
+      function glow(tl, name, at, hold = 1.0) {
+        tl.to("#halo-" + name, { opacity: 1, duration: 0.3, ease: "expo.out" }, at)
+          .to("#halo-" + name, { opacity: 0, duration: 0.5, ease: "power2.in" }, at + hold);
+      }
+      function draw(tl, id, at, dur = 0.55) {
+        const el = document.querySelector("#edge-" + id);
+        if (el.classList.contains("edge--dash"))   // DrawSVG would wipe the dashes: fade dashed edges in instead
+          tl.from(el, { opacity: 0, duration: dur, ease: "power1.inOut" }, at);
+        else
+          tl.from(el, { drawSVG: "0%", duration: dur, ease: "power1.inOut" }, at);
+        tl
+          .from("#head-" + id, { opacity: 0, scale: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "back.out(2)" }, at + dur - 0.08);
+        if (document.querySelector("#lab-" + id))
+          tl.from("#lab-" + id, { opacity: 0, duration: 0.35 }, at + dur * 0.6);
+      }
+      function pop(tl, sel, at, o = {}) {
+        tl.from(sel, { opacity: 0, y: o.y ?? 18, scale: o.scale ?? 0.92, transformOrigin: "50% 50%",
+                       duration: o.dur ?? 0.55, stagger: o.stagger ?? 0, ease: o.ease ?? "back.out(1.4)" }, at);
+      }
+      let __cap = null;
+      function cap(tl, id, at) {
+        if (__cap) tl.to("#cap-" + __cap, { opacity: 0, y: -8, duration: 0.3, ease: "power2.in" }, at - 0.3);
+        tl.fromTo("#cap-" + id, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, at);
+        __cap = id;
+      }
+      function capOff(tl, at) { if (__cap) tl.to("#cap-" + __cap, { opacity: 0, duration: 0.35 }, at); __cap = null; }
+      function header(tl) {
+        tl.from("#hud-stripe", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.7, ease: "power2.out" }, 0)
+          .from("#hud-eyebrow", { opacity: 0, y: 10, duration: 0.5 }, 0.15)
+          .from("#hud-title", { opacity: 0, y: 14, duration: 0.6 }, 0.25)
+          .from("#hud-bar", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.5 }, 0.6);
+      }
+
+
+      header(tl);
+      tl.from("#layer-regions .region", { opacity: 0, scale: 0.98, transformOrigin: "50% 50%", stagger: 0.1, duration: 0.6 }, 0.5);
+      pop(tl, ["#node-schema", "#node-model", "#node-result"], 0.9, { stagger: 0.12 });
+      pop(tl, "#node-gateway", 1.3);
+      pop(tl, ["#node-search", "#node-account", "#node-sr"], 1.6, { stagger: 0.14 });
+      pop(tl, ["#node-index", "#node-accounts", "#node-queues"], 2.0, { stagger: 0.14 });
+      tl.from("#node-gateway [id^=rule-]", { opacity: 0, x: -12, duration: 0.4, stagger: 0.12 }, 1.8);
+      tl.from("#contract-note", { opacity: 0, y: 8, duration: 0.5 }, 3.9);
+      ["schema-model","model-gateway","model-result","gateway-search","gateway-account","gateway-sr",
+       "search-index","account-accounts","sr-queues"].forEach((e, i) => draw(tl, e, 2.6 + i * 0.16, 0.4));
+
+      cap(tl, "1", 4.4);
+      glow(tl, "model", 4.4, 0.8);
+      pulse(tl, "#pulse-1", "#edge-model-gateway", 4.6, 0.6);
+      glow(tl, "gateway", 5.1, 1.2);
+
+      cap(tl, "2", 6.4);
+      pulse(tl, "#pulse-1", "#edge-gateway-search", 6.4, 0.5);
+      glow(tl, "search", 6.8, 1.6);
+      pulse(tl, "#pulse-1", "#edge-search-index", 7.0, 0.45);
+      glow(tl, "index", 7.4, 1.0);
+      tl.to("#badge-ex", { opacity: 1, duration: 0.35 }, 7.6);
+      pulse(tl, "#pulse-1", "#edge-search-index", 8.1, 0.45, { reverse: true });
+      pulse(tl, "#pulse-1", "#edge-gateway-search", 8.5, 0.5, { reverse: true });
+
+      cap(tl, "3", 9.3);
+      pulse(tl, "#pulse-2", "#edge-gateway-account", 9.3, 0.5);
+      glow(tl, "account", 9.7, 3.0);
+      pulse(tl, "#pulse-2", "#edge-account-accounts", 9.9, 0.45);
+      tl.to("#badge-t1", { opacity: 1, duration: 0.3 }, 10.4);
+      tl.to("#node-accounts", { x: 5, duration: 0.06, repeat: 3, yoyo: true, ease: "none" }, 10.4);
+      tl.to("#badge-t1", { opacity: 0, duration: 0.25 }, 11.2);
+      pulse(tl, "#pulse-2", "#edge-account-accounts", 11.0, 0.45);
+      tl.to("#badge-t2", { opacity: 1, duration: 0.3 }, 11.5);
+      tl.to("#node-accounts", { x: 5, duration: 0.06, repeat: 3, yoyo: true, ease: "none" }, 11.5);
+      tl.to("#badge-t2", { opacity: 0, duration: 0.25 }, 12.3);
+      tl.to("#badge-brk", { opacity: 1, duration: 0.3 }, 12.4);
+      pulse(tl, "#pulse-2", "#edge-gateway-account", 12.6, 0.5, { reverse: true });
+      pulse(tl, "#pulse-2", "#edge-model-gateway", 13.1, 0.55, { reverse: true });
+      tl.fromTo("#badge-deg", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35 }, 13.6);
+
+      cap(tl, "4", 14.3);
+      pulse(tl, "#pulse-3", "#edge-gateway-sr", 14.3, 0.5);
+      glow(tl, "sr", 14.7, 2.6);
+      pulse(tl, "#pulse-3", "#edge-sr-queues", 14.9, 0.45);
+      glow(tl, "queues", 15.3, 2.2);
+      tl.to("#badge-sr", { opacity: 1, duration: 0.3 }, 15.4);
+      pulse(tl, "#pulse-3", "#edge-gateway-sr", 16.1, 0.5);
+      tl.to("#badge-sr", { opacity: 0, duration: 0.25 }, 16.6);
+      tl.to("#badge-dup", { opacity: 1, duration: 0.3 }, 16.7);
+
+      cap(tl, "5", 17.6);
+      pulse(tl, "#pulse-1", "#edge-gateway-search", 17.6, 0.5, { reverse: true });
+      pulse(tl, "#pulse-2", "#edge-gateway-account", 17.6, 0.5, { reverse: true });
+      pulse(tl, "#pulse-3", "#edge-gateway-sr", 17.6, 0.5, { reverse: true });
+      glow(tl, "gateway", 18.0, 0.8);
+      pulse(tl, "#pulse-1", "#edge-model-gateway", 18.3, 0.55, { reverse: true });
+      glow(tl, "model", 18.8, 0.9);
+      tl.to("#badge-ex, #badge-brk, #badge-dup", { opacity: 1, duration: 0.01 }, 18.9);
+      capOff(tl, 20.6);
+
+      tl.to({}, { duration: Math.max(0.01, 22 - tl.duration()) });
+
+      // Determinism contract: paused + registered; key matches data-composition-id.
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+
+      // Browser preview fallback: autoplay when opened directly.
+      if (!window.__hyperframes && !navigator.webdriver) {
+        document.fonts.ready.then(() => tl.play());
+      }
+    </script>
+  </body>
+</html>

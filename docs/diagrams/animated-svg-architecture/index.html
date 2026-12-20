@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="./theme.css" />
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./vendor/DrawSVGPlugin.min.js"></script>
+    <script src="./vendor/MotionPathPlugin.min.js"></script>
+    <!-- <script src="./vendor/MorphSVGPlugin.min.js"></script>  uncomment only if morphing -->
+    <style>
+      html, body { width: 1920px; height: 1080px; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <svg id="scene" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <defs>
+          <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="62%" stop-color="#1b2955"/><stop offset="100%" stop-color="#e81f76"/>
+          </linearGradient>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="halo-blur" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <filter id="card-shadow" x="-20%" y="-30%" width="140%" height="160%">
+            <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.07"/>
+          </filter>
+          
+          <symbol id="ic-activity" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="ic-cloud" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></symbol>
+<symbol id="ic-flask-conical" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2M6.453 15h11.094M8.5 2h7"/></symbol>
+<symbol id="ic-layout-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g></symbol>
+<symbol id="ic-library" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/></symbol>
+<symbol id="ic-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10"/></g></symbol>
+<symbol id="ic-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+<symbol id="ic-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01M6 18h.01"/></g></symbol>
+<symbol id="ic-shield-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12l2 2l4-4"/></g></symbol>
+<symbol id="ic-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4"/><circle cx="4" cy="20" r="2"/></g></symbol>
+<symbol id="ic-workflow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></g></symbol>
+<symbol id="ic-wrench" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></symbol>
+        </defs>
+        <g id="camera">
+          <rect id="cam-anchor" x="0" y="0" width="0.01" height="0.01" fill="none" stroke="none"/>
+          <g id="layer-regions"><g id="region-callers" class="region"><rect x="30" y="205" width="280" height="700"/><text class="region-title" x="52" y="239">CALLERS</text></g><g id="region-service" class="region"><rect x="345" y="205" width="1190" height="700"/><text class="region-title" x="367" y="239">FASTAPI SERVICE · APP/</text></g><g id="region-provider" class="region"><rect x="1565" y="205" width="325" height="700"/><text class="region-title" x="1587" y="239">PROVIDER</text></g></g>
+          <g id="layer-halos"><rect id="halo-console" x="43" y="478" width="254" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-eval" x="43" y="713" width="254" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-api" x="373" y="478" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-agent" x="783" y="478" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-llm" x="1193" y="478" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-openai" x="1578" y="478" width="299" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-corpus" x="373" y="243" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-retrieval" x="783" y="243" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-validator" x="1193" y="243" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-rules" x="373" y="713" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-tools" x="783" y="713" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-trace" x="1193" y="713" width="314" height="164" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/></g>
+          <g id="layer-edges"><path id="edge-console-api" class="edge" d="M290.0,560.0 L371.0,560.0"/><g transform="translate(380.0,560.0) rotate(0.0)"><path id="head-console-api" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-api-agent" class="edge" d="M680.0,560.0 L781.0,560.0"/><g transform="translate(790.0,560.0) rotate(0.0)"><path id="head-api-agent" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-corpus-retrieval" class="edge" d="M680.0,325.0 L781.0,325.0"/><g transform="translate(790.0,325.0) rotate(0.0)"><path id="head-corpus-retrieval" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-agent-retrieval" class="edge" d="M940.0,485.0 L940.0,409.0"/><g transform="translate(940.0,400.0) rotate(-90.0)"><path id="head-agent-retrieval" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-agent-llm" class="edge" d="M1090.0,560.0 L1191.0,560.0"/><g transform="translate(1200.0,560.0) rotate(0.0)"><path id="head-agent-llm" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-llm-openai" class="edge" d="M1500.0,560.0 L1576.0,560.0"/><g transform="translate(1585.0,560.0) rotate(0.0)"><path id="head-llm-openai" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-agent-tools" class="edge" d="M940.0,635.0 L940.0,711.0"/><g transform="translate(940.0,720.0) rotate(90.0)"><path id="head-agent-tools" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-tools-rules" class="edge" d="M790.0,773.0 L689.0,773.0"/><g transform="translate(680.0,773.0) rotate(180.0)"><path id="head-tools-rules" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-rules-tools" class="edge" d="M680.0,817.0 L781.0,817.0"/><g transform="translate(790.0,817.0) rotate(0.0)"><path id="head-rules-tools" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-agent-validator" class="edge" d="M1060.0,485.0 C1060.0,435.0 1260.0,450.0 1260.0,409.0"/><g transform="translate(1260.0,400.0) rotate(-90.0)"><path id="head-agent-validator" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-agent-trace" class="edge" d="M1060.0,635.0 C1060.0,685.0 1260.0,670.0 1260.0,711.0"/><g transform="translate(1260.0,720.0) rotate(90.0)"><path id="head-agent-trace" class="edge-head" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g><path id="edge-eval-agent" class="edge edge--soft edge--dash" d="M290.0,795.0 L312.0,795.0 Q328.0,795.0 328.0,779.0 L328.0,688.0 Q328.0,672.0 344.0,672.0 L732.0,672.0 Q748.0,672.0 748.0,656.0 L748.0,616.0 Q748.0,600.0 764.0,600.0 L781.0,600.0"/><g transform="translate(790.0,600.0) rotate(0.0)"><path id="head-eval-agent" class="edge-head edge-head--soft" d="M2,0 L-15,-7.5 L-11,0 L-15,7.5 Z"/></g></g>
+          <g id="layer-nodes"><g id="node-console" class="node"><rect x="50" y="485" width="240" height="150" filter="url(#card-shadow)"/><circle cx="94" cy="529" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-layout-grid" x="82.0" y="517.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="130" y="538" style="fill:#000">Console</text><text class="t-mono" x="74" y="583">static/*.html</text><text class="t-detail" x="74" y="614">chat · traces · eval</text></g><g id="node-eval" class="node"><rect x="50" y="720" width="240" height="150" filter="url(#card-shadow)"/><circle cx="94" cy="764" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-flask-conical" x="82.0" y="752.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="130" y="773" style="fill:#000">Eval harness</text><text class="t-mono" x="74" y="818">run_eval.py</text><text class="t-detail" x="74" y="849">CI gate, no judge</text></g><g id="node-api" class="node"><rect x="380" y="485" width="300" height="150" filter="url(#card-shadow)"/><circle cx="424" cy="529" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-server" x="412.0" y="517.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="460" y="538" style="fill:#000">FastAPI</text><text class="t-mono" x="404" y="583">app/main.py</text><text class="t-detail" x="404" y="614">SSE stage stream</text></g><g id="node-agent" class="node node--hub"><rect x="790" y="485" width="300" height="150" filter="url(#card-shadow)"/><circle cx="834" cy="529" r="22" style="fill:#ffffff;stroke:none"/><use href="#ic-workflow" x="822.0" y="517.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="870" y="538" style="fill:#1b2955">Agent loop</text><text class="t-mono" x="814" y="583" style="fill:#1b2955">app/agent.py</text><text class="t-detail" x="814" y="614" style="fill:#1b2955">≤ 7 turns · 120 s cap</text></g><g id="node-llm" class="node"><rect x="1200" y="485" width="300" height="150" filter="url(#card-shadow)"/><circle cx="1244" cy="529" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-sparkles" x="1232.0" y="517.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="1280" y="538" style="fill:#000">LLM layer</text><text class="t-mono" x="1224" y="583">app/llm.py</text><text class="t-detail" x="1224" y="614">fallback · 40 s per call</text></g><g id="node-openai" class="node node--navy"><rect x="1585" y="485" width="285" height="150" filter="url(#card-shadow)"/><circle cx="1629" cy="529" r="22" style="fill:#cddd00;stroke:none"/><use href="#ic-cloud" x="1617.0" y="517.0" width="24" height="24" style="color:#1b2955" /><text class="t-title" x="1665" y="538" style="fill:#ffffff">OpenAI</text><text class="t-mono" x="1609" y="583" style="fill:#d9d9d9">Responses API</text><text class="t-detail" x="1609" y="614" style="fill:#ffffff">gpt-6.2-sol → 6.1-terra</text></g><g id="node-corpus" class="node"><rect x="380" y="250" width="300" height="150" filter="url(#card-shadow)"/><circle cx="424" cy="294" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-library" x="412.0" y="282.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="460" y="303" style="fill:#000">Policy corpus</text><text class="t-mono" x="404" y="348">app/corpus.py</text><text class="t-detail" x="404" y="379">12 docs · quarantine</text></g><g id="node-retrieval" class="node"><rect x="790" y="250" width="300" height="150" filter="url(#card-shadow)"/><circle cx="834" cy="294" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-search" x="822.0" y="282.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="870" y="303" style="fill:#000">Retrieval</text><text class="t-mono" x="814" y="348">app/retrieval.py</text><text class="t-detail" x="814" y="379">BM25 + bge-small, RRF</text></g><g id="node-validator" class="node"><rect x="1200" y="250" width="300" height="150" filter="url(#card-shadow)"/><circle cx="1244" cy="294" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-shield-check" x="1232.0" y="282.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="1280" y="303" style="fill:#000">Validator</text><text class="t-mono" x="1224" y="348">app/validator.py</text><text class="t-detail" x="1224" y="379">quotes · figures · guards</text></g><g id="node-rules" class="node"><rect x="380" y="720" width="300" height="150" filter="url(#card-shadow)"/><circle cx="424" cy="764" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-scale" x="412.0" y="752.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="460" y="773" style="fill:#000">Rules engine</text><text class="t-mono" x="404" y="818">policy_checks.py</text><text class="t-detail" x="404" y="849">declines · dates · caps</text></g><g id="node-tools" class="node"><rect x="790" y="720" width="300" height="150" filter="url(#card-shadow)"/><circle cx="834" cy="764" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-wrench" x="822.0" y="752.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="870" y="773" style="fill:#000">Tools</text><text class="t-mono" x="814" y="818">app/tools.py</text><text class="t-detail" x="814" y="849">account · service request</text></g><g id="node-trace" class="node"><rect x="1200" y="720" width="300" height="150" filter="url(#card-shadow)"/><circle cx="1244" cy="764" r="22" style="fill:#f5f6e4;stroke:none"/><use href="#ic-activity" x="1232.0" y="752.0" width="24" height="24" style="color:#e81f76" /><text class="t-title" x="1280" y="773" style="fill:#000">Tracing</text><text class="t-mono" x="1224" y="818">app/tracing.py</text><text class="t-detail" x="1224" y="849">tokens · cost · latency</text></g></g>
+          <g id="layer-labels"><g id="lab-corpus-retrieval" class="label-g"><text x="735" y="311.0" text-anchor="middle" class="t-label" style="stroke:#ffffff;stroke-width:8px;stroke-linejoin:round;fill:#ffffff;">18 chunks</text><text x="735" y="311.0" text-anchor="middle" class="t-label">18 chunks</text></g><g id="lab-tools-rules" class="label-g"><text x="735" y="759.0" text-anchor="middle" class="t-label" style="stroke:#ffffff;stroke-width:8px;stroke-linejoin:round;fill:#ffffff;">record</text><text x="735" y="759.0" text-anchor="middle" class="t-label">record</text></g><g id="lab-rules-tools" class="label-g"><text x="735" y="845.0" text-anchor="middle" class="t-label" style="stroke:#ffffff;stroke-width:8px;stroke-linejoin:round;fill:#ffffff;">checks</text><text x="735" y="845.0" text-anchor="middle" class="t-label">checks</text></g><g id="lab-eval-agent" class="label-g"><text x="560" y="662" text-anchor="middle" class="t-label" style="stroke:#ffffff;stroke-width:8px;stroke-linejoin:round;fill:#ffffff;">in-process</text><text x="560" y="662" text-anchor="middle" class="t-label">in-process</text></g><g id="fact-0"><rect x="30" y="944" width="269" height="46" rx="23" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/><circle cx="54" cy="967" r="5" style="fill:#cddd00"/><text x="70" y="974" style="font-size:19px;font-weight:500;fill:#000">12 policy documents</text></g><g id="fact-1"><rect x="315" y="944" width="269" height="46" rx="23" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/><circle cx="339" cy="967" r="5" style="fill:#cddd00"/><text x="355" y="974" style="font-size:19px;font-weight:500;fill:#000">18 chunks in memory</text></g><g id="fact-2"><rect x="600" y="944" width="314" height="46" rx="23" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/><circle cx="624" cy="967" r="5" style="fill:#cddd00"/><text x="640" y="974" style="font-size:19px;font-weight:500;fill:#000">3 tools, strict schemas</text></g><g id="fact-3"><rect x="929" y="944" width="235" height="46" rx="23" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/><circle cx="953" cy="967" r="5" style="fill:#cddd00"/><text x="969" y="974" style="font-size:19px;font-weight:500;fill:#000">7 service queues</text></g><g id="fact-4"><rect x="1180" y="944" width="246" height="46" rx="23" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/><circle cx="1204" cy="967" r="5" style="fill:#cddd00"/><text x="1220" y="974" style="font-size:19px;font-weight:500;fill:#000">748 offline tests</text></g><g id="tick"><circle cx="1494" cy="256" r="20" style="fill:#059669"/><use href="#ic-check" x="1482.0" y="244.0" width="24" height="24" style="color:#ffffff" /></g></g>
+          <g id="layer-particles"><circle id="pulse-1" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/><circle id="pulse-2" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/><circle id="pulse-3" class="pulse" cx="0" cy="0" r="9" style="fill:#e81f76;opacity:0" filter="url(#glow)"/></g>
+        </g>
+        <g id="hud">
+  <rect id="hud-stripe" x="0" y="0" width="1920" height="6" fill="url(#stripe)"/>
+  <g id="hud-eyebrow">
+    <rect x="72" y="44" width="380" height="38" rx="19" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/>
+    <circle cx="96" cy="63" r="4" style="fill:#e81f76"/>
+    <text x="112" y="70" style="font-size:17px;font-weight:500;fill:#000">GENOME · grounded service agent</text>
+  </g>
+  <text id="hud-title" class="title" x="70" y="146">System <tspan style="fill:#e81f76">Architecture</tspan></text>
+  <rect id="hud-bar" x="72" y="166" width="112" height="4" rx="2" fill="url(#stripe)"/><g id="cap-1" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">1</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">A question arrives over HTTP; stages stream back as SSE</text></g><g id="cap-2" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">2</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">Hybrid retrieval finds the policy text</text></g><g id="cap-3" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">3</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">The model calls tools; a backup model covers outages</text></g><g id="cap-4" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">4</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">Code reads the account and the rules engine decides</text></g><g id="cap-5" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">5</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">Every claim is checked against its quote first</text></g><g id="cap-6" style="opacity:0"><rect x="1040" y="95" width="36" height="36" rx="18" style="fill:#cddd00"/><text x="1058" y="120" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1b2955">6</text><text x="1090" y="122" style="font-size:22px;font-weight:500;fill:#1b2955">The trace is written and the answer is released</text></g></g>
+      </svg>
+    </div>
+
+    <!-- ════════════ TIMELINE (keep INLINE — `hyperframes snapshot` does not
+         execute external local scripts; render does, but snapshots are the
+         verification loop) ════════════ -->
+    <script>
+      gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+
+      /* ── CAMERA RIG (for large flows — see references/camera-large-flows.md)
+         All helpers tween ONLY #camera; HUD stays fixed. getBBox/getPointAtLength
+         are deterministic under the frame-seeking renderer. ──────────────── */
+      const __root = document.getElementById("root");
+      const __W = +__root.dataset.width, __H = +__root.dataset.height;
+      const CAM_EASE = "power3.inOut";
+
+      // zoom so `sel`'s bbox is centered; zoom = explicit factor, or auto-fit
+      function camFit(tl, sel, { zoom, at = ">", dur = 1.2, pad = 1.25, ease = CAM_EASE } = {}) {
+        const b = document.querySelector(sel).getBBox();
+        const z = zoom ?? Math.min(__W / (b.width * pad), __H / (b.height * pad), 2.2);
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      // fit the WHOLE scene (use when the diagram is larger than the canvas)
+      function camFitAll(tl, opts = {}) { return camFit(tl, "#camera", { pad: 1.08, ...opts }); }
+      // straight pan: keep current zoom, center on point (scene coords)
+      function camPanTo(tl, cx, cy, z, { at = ">", dur = 1.2, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      function camHome(tl, { at = ">", dur = 1.1, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: 1, x: 0, y: 0, duration: dur, ease }, at);
+      }
+      // follow-cam: track a path (the one a pulse rides) keeping it centered
+      function camFollow(tl, pathSel, { at = ">", dur = 2, zoom = 1.3, ease = "none" } = {}) {
+        const path = document.querySelector(pathSel);
+        const len = path.getTotalLength(), prog = { p: 0 };
+        return tl.to(prog, { p: 1, duration: dur, ease, onUpdate() {
+          const pt = path.getPointAtLength(prog.p * len);
+          gsap.set("#camera", { scale: zoom, x: __W / 2 - pt.x * zoom, y: __H / 2 - pt.y * zoom,
+            transformOrigin: "0 0" });
+        } }, at);
+      }
+      /* ═══ end camera rig ═══ */
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- GENOME helpers (deterministic: everything is placed on the paused master timeline) ----
+      function pulse(tl, sel, path, at, dur = 1.0, o = {}) {
+        tl.set(sel, { opacity: 1 }, at)
+          .to(sel, { motionPath: { path, align: path, alignOrigin: [0.5, 0.5],
+                     start: o.reverse ? 1 : 0, end: o.reverse ? 0 : 1 }, duration: dur, ease: "none" }, at)
+          .set(sel, { opacity: 0 }, at + dur);
+        return at + dur;
+      }
+      function glow(tl, name, at, hold = 1.0) {
+        tl.to("#halo-" + name, { opacity: 1, duration: 0.3, ease: "expo.out" }, at)
+          .to("#halo-" + name, { opacity: 0, duration: 0.5, ease: "power2.in" }, at + hold);
+      }
+      function draw(tl, id, at, dur = 0.55) {
+        const el = document.querySelector("#edge-" + id);
+        if (el.classList.contains("edge--dash"))   // DrawSVG would wipe the dashes: fade dashed edges in instead
+          tl.from(el, { opacity: 0, duration: dur, ease: "power1.inOut" }, at);
+        else
+          tl.from(el, { drawSVG: "0%", duration: dur, ease: "power1.inOut" }, at);
+        tl
+          .from("#head-" + id, { opacity: 0, scale: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "back.out(2)" }, at + dur - 0.08);
+        if (document.querySelector("#lab-" + id))
+          tl.from("#lab-" + id, { opacity: 0, duration: 0.35 }, at + dur * 0.6);
+      }
+      function pop(tl, sel, at, o = {}) {
+        tl.from(sel, { opacity: 0, y: o.y ?? 18, scale: o.scale ?? 0.92, transformOrigin: "50% 50%",
+                       duration: o.dur ?? 0.55, stagger: o.stagger ?? 0, ease: o.ease ?? "back.out(1.4)" }, at);
+      }
+      let __cap = null;
+      function cap(tl, id, at) {
+        if (__cap) tl.to("#cap-" + __cap, { opacity: 0, y: -8, duration: 0.3, ease: "power2.in" }, at - 0.3);
+        tl.fromTo("#cap-" + id, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, at);
+        __cap = id;
+      }
+      function capOff(tl, at) { if (__cap) tl.to("#cap-" + __cap, { opacity: 0, duration: 0.35 }, at); __cap = null; }
+      function header(tl) {
+        tl.from("#hud-stripe", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.7, ease: "power2.out" }, 0)
+          .from("#hud-eyebrow", { opacity: 0, y: 10, duration: 0.5 }, 0.15)
+          .from("#hud-title", { opacity: 0, y: 14, duration: 0.6 }, 0.25)
+          .from("#hud-bar", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.5 }, 0.6);
+      }
+
+
+      header(tl);
+      tl.from("#layer-regions .region", { opacity: 0, scale: 0.97, transformOrigin: "50% 50%", stagger: 0.12, duration: 0.7 }, 0.5);
+      pop(tl, ["#node-console","#node-api","#node-agent","#node-retrieval","#node-corpus","#node-llm","#node-openai",
+               "#node-tools","#node-rules","#node-validator","#node-trace","#node-eval"], 1.0, { stagger: 0.1 });
+      const E = ["console-api","api-agent","corpus-retrieval","agent-retrieval","agent-llm","llm-openai",
+                 "agent-tools","tools-rules","rules-tools","agent-validator","agent-trace","eval-agent"];
+      E.forEach((e, i) => draw(tl, e, 2.9 + i * 0.22, 0.45));
+      pop(tl, "#layer-labels [id^=fact-]", 5.9, { stagger: 0.08, y: 10 });
+      tl.set("#tick", { opacity: 0 }, 0);
+
+      // 1 request in
+      cap(tl, "1", 6.6);
+      glow(tl, "console", 6.6, 0.9);
+      pulse(tl, "#pulse-1", "#edge-console-api", 6.8, 0.7);
+      glow(tl, "api", 7.4, 0.9);
+      pulse(tl, "#pulse-1", "#edge-api-agent", 7.5, 0.6);
+      glow(tl, "agent", 8.0, 9.4);
+      // 2 retrieval
+      cap(tl, "2", 8.6);
+      glow(tl, "corpus", 8.7, 1.3);
+      pulse(tl, "#pulse-2", "#edge-corpus-retrieval", 8.7, 0.7);
+      pulse(tl, "#pulse-1", "#edge-agent-retrieval", 8.9, 0.6);
+      glow(tl, "retrieval", 9.3, 1.0);
+      pulse(tl, "#pulse-1", "#edge-agent-retrieval", 9.7, 0.6, { reverse: true });
+      // 3 model + tools
+      cap(tl, "3", 10.6);
+      pulse(tl, "#pulse-1", "#edge-agent-llm", 10.7, 0.6);
+      glow(tl, "llm", 11.2, 1.9);
+      pulse(tl, "#pulse-1", "#edge-llm-openai", 11.3, 0.6);
+      glow(tl, "openai", 11.8, 0.9);
+      pulse(tl, "#pulse-1", "#edge-llm-openai", 12.2, 0.6, { reverse: true });
+      pulse(tl, "#pulse-1", "#edge-agent-llm", 12.8, 0.6, { reverse: true });
+      // 4 account + rules
+      cap(tl, "4", 13.6);
+      pulse(tl, "#pulse-1", "#edge-agent-tools", 13.7, 0.6);
+      glow(tl, "tools", 14.2, 1.9);
+      pulse(tl, "#pulse-1", "#edge-tools-rules", 14.3, 0.5);
+      glow(tl, "rules", 14.7, 1.0);
+      pulse(tl, "#pulse-1", "#edge-rules-tools", 15.0, 0.5);
+      pulse(tl, "#pulse-1", "#edge-agent-tools", 15.5, 0.6, { reverse: true });
+      // 5 validation
+      cap(tl, "5", 16.3);
+      pulse(tl, "#pulse-1", "#edge-agent-validator", 16.4, 0.7);
+      glow(tl, "validator", 17.0, 1.2);
+      tl.fromTo("#tick", { opacity: 0, scale: 0, transformOrigin: "50% 50%" },
+                { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 17.1);
+      pulse(tl, "#pulse-1", "#edge-agent-validator", 17.5, 0.7, { reverse: true });
+      // 6 trace + answer
+      cap(tl, "6", 18.4);
+      pulse(tl, "#pulse-3", "#edge-agent-trace", 18.5, 0.7);
+      glow(tl, "trace", 19.1, 0.9);
+      pulse(tl, "#pulse-1", "#edge-api-agent", 18.5, 0.6, { reverse: true });
+      pulse(tl, "#pulse-1", "#edge-console-api", 19.1, 0.6, { reverse: true });
+      glow(tl, "console", 19.6, 0.8);
+      capOff(tl, 20.4);
+
+      tl.to({}, { duration: Math.max(0.01, 22 - tl.duration()) });
+
+      // Determinism contract: paused + registered; key matches data-composition-id.
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+
+      // Browser preview fallback: autoplay when opened directly.
+      if (!window.__hyperframes && !navigator.webdriver) {
+        document.fonts.ready.then(() => tl.play());
+      }
+    </script>
+  </body>
+</html>

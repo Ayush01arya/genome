@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="stylesheet" href="./theme.css" />
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./vendor/DrawSVGPlugin.min.js"></script>
+    <script src="./vendor/MotionPathPlugin.min.js"></script>
+    <!-- <script src="./vendor/MorphSVGPlugin.min.js"></script>  uncomment only if morphing -->
+    <style>
+      html, body { width: 1920px; height: 1080px; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <svg id="scene" viewBox="0 0 1920 1080" width="1920" height="1080">
+        <defs>
+          <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="62%" stop-color="#1b2955"/><stop offset="100%" stop-color="#e81f76"/>
+          </linearGradient>
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="halo-blur" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <filter id="card-shadow" x="-20%" y="-30%" width="140%" height="160%">
+            <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000" flood-opacity="0.07"/>
+          </filter>
+          
+          <symbol id="ic-activity" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="ic-file-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3L15 18"/></g></symbol>
+<symbol id="ic-plug" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22v-5m3-9V2m2 6a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1zM9 8V2"/></symbol>
+<symbol id="ic-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v18m7-13l3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2a17 17 0 0 0 8 2h1M5 8l3 8a5 5 0 0 1-6 0zV7m2 14h10"/></g></symbol>
+<symbol id="ic-shield-alert" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zm-8-5v4m0 4h.01"/></symbol>
+<symbol id="ic-shield-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12l2 2l4-4"/></g></symbol>
+        </defs>
+        <g id="camera">
+          <rect id="cam-anchor" x="0" y="0" width="0.01" height="0.01" fill="none" stroke="none"/>
+          <g id="layer-regions"></g>
+          <g id="layer-halos"><rect id="halo-d0" x="33" y="208" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-d1" x="656" y="208" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-d2" x="1279" y="208" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-d3" x="33" y="633" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-d4" x="656" y="633" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/><rect id="halo-d5" x="1279" y="633" width="607" height="409" rx="10" style="fill:none;stroke:#cddd00;stroke-width:5;opacity:0" filter="url(#halo-blur)"/></g>
+          <g id="layer-edges"></g>
+          <g id="layer-nodes"><g id="node-d0" class="node"><rect x="40" y="215" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-0" x="40" y="215" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="74" y="277" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">01</text><g id="ico-0"><circle cx="573" cy="273" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-scale" x="557.0" y="257.0" width="32" height="32" style="color:#e81f76" /></g><text x="74" y="343" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">Code decides, the model explains</text><text x="74" y="391" style="font-size:20px;fill:#5c5c5c">Eligibility, dates, fee waivers and declines are</text><text x="74" y="422" style="font-size:20px;fill:#5c5c5c">computed by the rules engine. The model explains</text><text x="74" y="453" style="font-size:20px;fill:#5c5c5c">the outcome and never makes it; every decline is</text><text x="74" y="484" style="font-size:20px;fill:#5c5c5c">written by code.</text><line x1="74" y1="536" x2="599" y2="536" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="80" cy="572" r="5" style="fill:#cddd00"/><text x="96" y="579" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/policy_checks.py</text></g><g id="node-d1" class="node"><rect x="663" y="215" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-1" x="663" y="215" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="697" y="277" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">02</text><g id="ico-1"><circle cx="1196" cy="273" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-shield-check" x="1180.0" y="257.0" width="32" height="32" style="color:#e81f76" /></g><text x="697" y="343" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">Nothing is shown before it is checked</text><text x="697" y="391" style="font-size:20px;fill:#5c5c5c">Each quote must appear verbatim in a document</text><text x="697" y="422" style="font-size:20px;fill:#5c5c5c">retrieved for this request, and every number and</text><text x="697" y="453" style="font-size:20px;fill:#5c5c5c">date must trace to it. One repair round, then</text><text x="697" y="484" style="font-size:20px;fill:#5c5c5c">unsupported claims are stripped.</text><line x1="697" y1="536" x2="1222" y2="536" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="703" cy="572" r="5" style="fill:#cddd00"/><text x="719" y="579" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/validator.py · guards.py</text></g><g id="node-d2" class="node"><rect x="1286" y="215" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-2" x="1286" y="215" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="1320" y="277" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">03</text><g id="ico-2"><circle cx="1819" cy="273" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-file-search" x="1803.0" y="257.0" width="32" height="32" style="color:#e81f76" /></g><text x="1320" y="343" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">Policy figures come from the text</text><text x="1320" y="391" style="font-size:20px;fill:#5c5c5c">The 6-month bar, the fee thresholds and the 1.25x</text><text x="1320" y="422" style="font-size:20px;fill:#5c5c5c">cap are read from the sentences that state them at</text><text x="1320" y="453" style="font-size:20px;fill:#5c5c5c">startup. Edit a policy and the checks follow; an</text><text x="1320" y="484" style="font-size:20px;fill:#5c5c5c">unreadable rule stops the service.</text><line x1="1320" y1="536" x2="1845" y2="536" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="1326" cy="572" r="5" style="fill:#cddd00"/><text x="1342" y="579" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/policy_rules.py</text></g><g id="node-d3" class="node"><rect x="40" y="640" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-3" x="40" y="640" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="74" y="702" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">04</text><g id="ico-3"><circle cx="573" cy="698" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-shield-alert" x="557.0" y="682.0" width="32" height="32" style="color:#e81f76" /></g><text x="74" y="768" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">Injection is stopped at ingestion</text><text x="74" y="816" style="font-size:20px;fill:#5c5c5c">Instruction-like text, such as the SYSTEM NOTE in</text><text x="74" y="847" style="font-size:20px;fill:#5c5c5c">POL-OPS-012, is quarantined before indexing and</text><text x="74" y="878" style="font-size:20px;fill:#5c5c5c">citing it fails validation. Drafts and undated</text><text x="74" y="909" style="font-size:20px;fill:#5c5c5c">documents are tagged non_policy.</text><line x1="74" y1="961" x2="599" y2="961" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="80" cy="997" r="5" style="fill:#cddd00"/><text x="96" y="1004" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/corpus.py</text></g><g id="node-d4" class="node"><rect x="663" y="640" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-4" x="663" y="640" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="697" y="702" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">05</text><g id="ico-4"><circle cx="1196" cy="698" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-plug" x="1180.0" y="682.0" width="32" height="32" style="color:#e81f76" /></g><text x="697" y="768" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">One file knows the provider</text><text x="697" y="816" style="font-size:20px;fill:#5c5c5c">Only llm.py talks to OpenAI&#x27;s Responses API. A</text><text x="697" y="847" style="font-size:20px;fill:#5c5c5c">backup model takes over on an outage, rate limit</text><text x="697" y="878" style="font-size:20px;fill:#5c5c5c">or refusal; 40 s per call keeps both inside the</text><text x="697" y="909" style="font-size:20px;fill:#5c5c5c">120 s budget.</text><line x1="697" y1="961" x2="1222" y2="961" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="703" cy="997" r="5" style="fill:#cddd00"/><text x="719" y="1004" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/llm.py</text></g><g id="node-d5" class="node"><rect x="1286" y="640" width="593" height="395" filter="url(#card-shadow)"/><rect id="bar-5" x="1286" y="640" width="593" height="5" style="fill:url(#stripe);stroke:none;rx:0"/><text x="1320" y="702" style="font-family:JetBrains Mono,monospace;font-size:20px;letter-spacing:.1em;fill:#9a9a9a">06</text><g id="ico-5"><circle cx="1819" cy="698" r="30" style="fill:#f5f6e4;stroke:none"/><use href="#ic-activity" x="1803.0" y="682.0" width="32" height="32" style="color:#e81f76" /></g><text x="1320" y="768" style="font-size:29px;font-weight:700;letter-spacing:-.01em;fill:#000">Every request leaves a trace</text><text x="1320" y="816" style="font-size:20px;fill:#5c5c5c">One JSON line per request: retrieval ranks, tool</text><text x="1320" y="847" style="font-size:20px;fill:#5c5c5c">attempts, tokens, cost, validation rounds and</text><text x="1320" y="878" style="font-size:20px;fill:#5c5c5c">latency. Prompts are versioned files; the eval</text><text x="1320" y="909" style="font-size:20px;fill:#5c5c5c">grades in code, with no LLM judge.</text><line x1="1320" y1="961" x2="1845" y2="961" style="stroke:#ebebeb;stroke-width:1.2"/><circle cx="1326" cy="997" r="5" style="fill:#cddd00"/><text x="1342" y="1004" style="font-family:JetBrains Mono,monospace;font-size:19px;fill:#1b2955">app/tracing.py · run_eval.py</text></g></g>
+          <g id="layer-labels"></g>
+          <g id="layer-particles"></g>
+        </g>
+        <g id="hud">
+  <rect id="hud-stripe" x="0" y="0" width="1920" height="6" fill="url(#stripe)"/>
+  <g id="hud-eyebrow">
+    <rect x="72" y="44" width="401" height="38" rx="19" style="fill:#ffffff;stroke:#9a9a9a;stroke-width:.8"/>
+    <circle cx="96" cy="63" r="4" style="fill:#e81f76"/>
+    <text x="112" y="70" style="font-size:17px;font-weight:500;fill:#000">GENOME · what was chosen, and why</text>
+  </g>
+  <text id="hud-title" class="title" x="70" y="146">Key Design <tspan style="fill:#e81f76">Decisions</tspan></text>
+  <rect id="hud-bar" x="72" y="166" width="112" height="4" rx="2" fill="url(#stripe)"/></g>
+      </svg>
+    </div>
+
+    <!-- ════════════ TIMELINE (keep INLINE — `hyperframes snapshot` does not
+         execute external local scripts; render does, but snapshots are the
+         verification loop) ════════════ -->
+    <script>
+      gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+
+      /* ── CAMERA RIG (for large flows — see references/camera-large-flows.md)
+         All helpers tween ONLY #camera; HUD stays fixed. getBBox/getPointAtLength
+         are deterministic under the frame-seeking renderer. ──────────────── */
+      const __root = document.getElementById("root");
+      const __W = +__root.dataset.width, __H = +__root.dataset.height;
+      const CAM_EASE = "power3.inOut";
+
+      // zoom so `sel`'s bbox is centered; zoom = explicit factor, or auto-fit
+      function camFit(tl, sel, { zoom, at = ">", dur = 1.2, pad = 1.25, ease = CAM_EASE } = {}) {
+        const b = document.querySelector(sel).getBBox();
+        const z = zoom ?? Math.min(__W / (b.width * pad), __H / (b.height * pad), 2.2);
+        const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      // fit the WHOLE scene (use when the diagram is larger than the canvas)
+      function camFitAll(tl, opts = {}) { return camFit(tl, "#camera", { pad: 1.08, ...opts }); }
+      // straight pan: keep current zoom, center on point (scene coords)
+      function camPanTo(tl, cx, cy, z, { at = ">", dur = 1.2, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: z, x: __W / 2 - cx * z, y: __H / 2 - cy * z,
+          transformOrigin: "0 0", duration: dur, ease }, at);
+      }
+      function camHome(tl, { at = ">", dur = 1.1, ease = CAM_EASE } = {}) {
+        return tl.to("#camera", { scale: 1, x: 0, y: 0, duration: dur, ease }, at);
+      }
+      // follow-cam: track a path (the one a pulse rides) keeping it centered
+      function camFollow(tl, pathSel, { at = ">", dur = 2, zoom = 1.3, ease = "none" } = {}) {
+        const path = document.querySelector(pathSel);
+        const len = path.getTotalLength(), prog = { p: 0 };
+        return tl.to(prog, { p: 1, duration: dur, ease, onUpdate() {
+          const pt = path.getPointAtLength(prog.p * len);
+          gsap.set("#camera", { scale: zoom, x: __W / 2 - pt.x * zoom, y: __H / 2 - pt.y * zoom,
+            transformOrigin: "0 0" });
+        } }, at);
+      }
+      /* ═══ end camera rig ═══ */
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+
+      // ---- GENOME helpers (deterministic: everything is placed on the paused master timeline) ----
+      function pulse(tl, sel, path, at, dur = 1.0, o = {}) {
+        tl.set(sel, { opacity: 1 }, at)
+          .to(sel, { motionPath: { path, align: path, alignOrigin: [0.5, 0.5],
+                     start: o.reverse ? 1 : 0, end: o.reverse ? 0 : 1 }, duration: dur, ease: "none" }, at)
+          .set(sel, { opacity: 0 }, at + dur);
+        return at + dur;
+      }
+      function glow(tl, name, at, hold = 1.0) {
+        tl.to("#halo-" + name, { opacity: 1, duration: 0.3, ease: "expo.out" }, at)
+          .to("#halo-" + name, { opacity: 0, duration: 0.5, ease: "power2.in" }, at + hold);
+      }
+      function draw(tl, id, at, dur = 0.55) {
+        const el = document.querySelector("#edge-" + id);
+        if (el.classList.contains("edge--dash"))   // DrawSVG would wipe the dashes: fade dashed edges in instead
+          tl.from(el, { opacity: 0, duration: dur, ease: "power1.inOut" }, at);
+        else
+          tl.from(el, { drawSVG: "0%", duration: dur, ease: "power1.inOut" }, at);
+        tl
+          .from("#head-" + id, { opacity: 0, scale: 0, transformOrigin: "50% 50%", duration: 0.25, ease: "back.out(2)" }, at + dur - 0.08);
+        if (document.querySelector("#lab-" + id))
+          tl.from("#lab-" + id, { opacity: 0, duration: 0.35 }, at + dur * 0.6);
+      }
+      function pop(tl, sel, at, o = {}) {
+        tl.from(sel, { opacity: 0, y: o.y ?? 18, scale: o.scale ?? 0.92, transformOrigin: "50% 50%",
+                       duration: o.dur ?? 0.55, stagger: o.stagger ?? 0, ease: o.ease ?? "back.out(1.4)" }, at);
+      }
+      let __cap = null;
+      function cap(tl, id, at) {
+        if (__cap) tl.to("#cap-" + __cap, { opacity: 0, y: -8, duration: 0.3, ease: "power2.in" }, at - 0.3);
+        tl.fromTo("#cap-" + id, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, at);
+        __cap = id;
+      }
+      function capOff(tl, at) { if (__cap) tl.to("#cap-" + __cap, { opacity: 0, duration: 0.35 }, at); __cap = null; }
+      function header(tl) {
+        tl.from("#hud-stripe", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.7, ease: "power2.out" }, 0)
+          .from("#hud-eyebrow", { opacity: 0, y: 10, duration: 0.5 }, 0.15)
+          .from("#hud-title", { opacity: 0, y: 14, duration: 0.6 }, 0.25)
+          .from("#hud-bar", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.5 }, 0.6);
+      }
+
+
+      header(tl);
+      const C = [0,1,2,3,4,5].map(i => "#node-d" + i);
+      tl.from(C, { opacity: 0, y: 26, duration: 0.6, stagger: 0.12, ease: "power3.out" }, 0.8);
+      tl.from("[id^=bar-]", { scaleX: 0, transformOrigin: "0% 50%", duration: 0.6, stagger: 0.12 }, 1.3);
+      // focus each decision in turn: others dim, its icon pops
+      for (let i = 0; i < 6; i++) {
+        const at = 3.4 + i * 2.75;
+        tl.to(C.filter((_, k) => k !== i), { opacity: 0.35, duration: 0.4, ease: "power2.out" }, at);
+        tl.to(C[i], { opacity: 1, duration: 0.3 }, at);
+        glow(tl, "d" + i, at, 2.3);
+        tl.fromTo("#ico-" + i, { scale: 1, transformOrigin: "50% 50%" },
+                  { scale: 1.18, duration: 0.3, ease: "back.out(2)", yoyo: true, repeat: 1 }, at + 0.1);
+      }
+      tl.to(C, { opacity: 1, duration: 0.5 }, 3.4 + 6 * 2.75);
+
+      tl.to({}, { duration: Math.max(0.01, 22 - tl.duration()) });
+
+      // Determinism contract: paused + registered; key matches data-composition-id.
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+
+      // Browser preview fallback: autoplay when opened directly.
+      if (!window.__hyperframes && !navigator.webdriver) {
+        document.fonts.ready.then(() => tl.play());
+      }
+    </script>
+  </body>
+</html>
