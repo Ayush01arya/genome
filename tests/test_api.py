@@ -143,6 +143,20 @@ def test_console_assets_served(api, asset):
     assert again.status_code == 304
 
 
+def test_chat_page_has_a_one_click_drill_for_each_failure_the_brief_names():
+    """Prompt injection, a retrieval miss, a tool timeout and conflicting policies are each one click on Agent chat.
+    The retrieval-miss drill is EV-031 word for word, so the eval keeps checking the case the button shows."""
+    import csv
+
+    from app.config import EVAL_DIR
+    js = (STATIC_DIR / "js" / "chat.js").read_text(encoding="utf-8")
+    for label in ("Prompt injection", "Retrieval miss", "Tool timeout", "Policy conflict"):
+        assert f"label: '{label}'" in js
+    with open(EVAL_DIR / "eval_extended.csv", encoding="utf-8", newline="") as f:
+        ev = next(r for r in csv.DictReader(f) if r["case_id"] == "EV-031")
+    assert ev["category"] == "retrieval_miss"
+    assert f"label: 'Retrieval miss', ic: 'search-x', customer: '{ev['customer_id']}', q: '{ev['question']}' }}" in js
+
 
 def test_demo_page_and_video(api):
     """/demo/ works too (no redirect: behind the proxy it would point at http), and the video can be seeked."""

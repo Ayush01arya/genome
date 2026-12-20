@@ -378,12 +378,13 @@ class Agent:
         t0 = time.perf_counter()
         status, error, attempts = "ok", None, 1
         content: list[dict]
+        found: list[dict] | None = None   # search_policy's hits, streamed so the panel can show what a re-search found
         try:
             if name == "search_policy":
                 query = str(args.get("query", ""))[:300]
                 hits = self.retriever.search(query, self.settings.search_tool_top_k)
-                st.trace.data["retrieval"].append({"query": query, "source": "search_policy",
-                                                   "hits": [h.to_trace() for h in hits]})
+                found = [h.to_trace() for h in hits]
+                st.trace.data["retrieval"].append({"query": query, "source": "search_policy", "hits": found})
                 self._add_evidence(st, [h.chunk for h in hits])
                 content = [{"type": "text", "text": "<policy_excerpts>\n" + "\n".join(
                     self._render_excerpt(h.chunk) for h in hits) + "\n</policy_excerpts>"}]
@@ -454,7 +455,10 @@ class Agent:
                              latency_ms=round((time.perf_counter() - t0) * 1000, 1))
         st.tool_records.append(rec)
         st.trace.data["tool_calls"].append(rec.model_dump())
-        await self._emit(st, "tool_call", {"tool": name, "status": status, "record": rec.model_dump()})
+        event = {"tool": name, "status": status, "record": rec.model_dump()}
+        if found is not None:
+            event["hits"] = found
+        await self._emit(st, "tool_call", event)
         return {"type": "tool_result", "tool_use_id": block.id, "content": content, "is_error": status != "ok"}
 
     # ------------------------------------------------------------------ main entry point

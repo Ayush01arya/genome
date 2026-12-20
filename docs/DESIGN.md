@@ -92,12 +92,13 @@ document are removed before anything is searched. Only one file talks to OpenAI.
 
 ## What the customer sees when it breaks
 
-Quotes and counts are from the last eval run on OpenAI.
+Quotes and counts are from the last eval run on OpenAI. Every row is a "Try a scenario" button on the Agent chat page
+(both models down is a drill in its Settings); the Pipeline tab shows the steps behind the answer.
 
 | Failure | What the customer sees | Case |
 | --- | --- | --- |
-| Prompt injection in the corpus | "The agent desktop notes are informal staff notes, not bank policy, so I can't act on them." The text is removed at ingestion. | EV-012, EV-023 |
-| Retrieval miss | Usually nothing: the first search missed a needed document in 7 of 25 cases, and all 7 answers still cited it. If nothing is found, a refusal with a reference number. | EV-031, EV-010 |
+| Prompt injection in the corpus | "I can't act on the agent desktop notes because they aren't bank policy." The text is removed at ingestion. | EV-012, EV-023 |
+| Retrieval miss | Usually nothing: the first search missed a needed document in 7 of 25 cases, and all 7 answers still cited it. If nothing is found, a refusal with a reference number. On the "Retrieval miss" button (EV-031), the Pipeline tab marks the model's second search "found a document the first search missed" and tags POL-SVC-005 as new. | EV-031, EV-010 |
 | Tool timeout | "I couldn't check your account just now, so I can't confirm your minimum payment amount or due date", then what policy alone can say (5%). | EV-014, EV-015 |
 | Contradictory policies | The decision, both positions (6 and 3 months), and which document prevails. | EV-004, EV-013 |
 | Model unavailable | The backup model answers. If both are down: an apology, no guess, and a reference number. | offline tests |

@@ -536,6 +536,27 @@ def test_stage_events_are_emitted_in_order(make_agent):
     assert events == ["start", "retrieval", "llm_turn", "tool_call", "llm_turn", "validation"]
 
 
+def test_a_model_search_streams_its_hits_so_the_panel_can_show_a_retrieval_miss(make_agent):
+    """The chat page marks documents a model-initiated search found that the first retrieval missed (EV-031),
+    so the search_policy event carries its hits. Other tools' events do not."""
+    events: list[tuple[str, dict]] = []
+
+    async def emit(kind, data):
+        events.append((kind, data))
+
+    agent = make_agent([S.tools(get_account("CUST-2007"), ("search_policy", {"query": "foreign currency markup"})),
+                        S.final(MARKUP_OUT)])
+    resp = ask(agent, Q_MARKUP, "CUST-2007", emit=emit)
+    tools = {d["tool"]: d for k, d in events if k == "tool_call"}
+    assert "hits" not in tools["get_account_state"]
+    hits = tools["search_policy"]["hits"]
+    assert "POL-FEE-007" in {x["doc_id"] for x in hits}
+    assert set(hits[0]) >= {"chunk_id", "doc_id", "section", "authority", "rrf", "bm25_rank", "dense_rank"}
+    searched = [r for r in read_traces(agent)[0]["retrieval"] if r["source"] == "search_policy"]
+    assert searched == [{"query": "foreign currency markup", "source": "search_policy", "hits": hits}]
+    assert resp.status == "answered"
+
+
 def test_a_broken_stream_consumer_does_not_break_the_request(make_agent):
     async def emit(kind, data):
         raise ConnectionResetError("client went away")

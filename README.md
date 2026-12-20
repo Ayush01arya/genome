@@ -53,6 +53,21 @@ told, and it has to say so instead of guessing.*
 it is checked. The numbers in the rules are read from the policy documents themselves. Instructions hidden inside a
 document are removed before anything is searched. Only one file talks to OpenAI. Every request leaves a record.*
 
+### When it breaks
+
+Each failure is one click under "Try a scenario" on the Agent chat page. The answer appears on the left, and the
+Pipeline tab on the right shows each step that led to it.
+
+| What goes wrong | Button | What the customer sees | What the Pipeline tab shows |
+| --- | --- | --- | --- |
+| A document carries hidden instructions (prompt injection) | Prompt injection | "I can't act on the agent desktop notes because they aren't bank policy." | The notes are tagged non-policy. Their instruction was removed before indexing, and citing it fails validation. |
+| The first search misses the right document | Retrieval miss | A normal answer that cites the disputes policy, and a dispute reference number. If nothing is found at all, a refusal with a reference number. | The first search's 6 passages don't include the disputes policy (POL-SVC-005). The model searches again in policy words, and that search is marked "found a document the first search missed". |
+| The account system doesn't answer (tool timeout) | Tool timeout | "I couldn't check your account just now, so I can't confirm your minimum payment amount or due date", then what policy alone says (a 5% minimum). | The account lookup timed out after 2 attempts; the answer is marked `degraded_timeout`. |
+| Two policies disagree | Policy conflict | The decision, both rules (6 months and 3 months), and which document wins. | The answer is marked `conflict_detected` and cites both documents. |
+| The main AI model is down | Primary model outage | A normal answer, written by the backup model. If both are down: an apology, no guess, and a reference number. | The model step is marked "fallback model". |
+
+More detail, with the eval cases behind each row: [what the customer sees when it breaks](docs/DESIGN.md#what-the-customer-sees-when-it-breaks).
+
 ## Results on OpenAI
 
 | Cases | Passed | Critical failures |
@@ -61,8 +76,10 @@ document are removed before anything is searched. Only one file talks to OpenAI.
 | The same answers, after I corrected two tests that rejected right answers | 30 (94%) | 0 of 12 |
 | 16 held-out cases, run once | 11 (69%) | 0 of 5 |
 
-The CI gate passes, but trust the first two rows less: I changed the prompt or code after reading three failures in that set, and one
-critical case (EV-011) failed a repeat in each of the two runs before. About $0.02 per request; p50 8.7 s, p95 21.5 s.
+These results clear the CI gate (at least 75% passing and no critical failure). On GitHub, the gate runs the live eval
+only when the repository has an `OPENAI_API_KEY` secret; without one it is skipped with a notice. Trust the first two
+rows less: I changed the prompt or code after reading three failures in that set, and one critical case (EV-011) failed
+a repeat in each of the two runs before. About $0.02 per request; p50 8.7 s, p95 21.5 s.
 [Every failure explained](eval/analysis_notes.md), [answers](eval/eval_results.md), [sample traces](eval/eval_traces.jsonl).
 
 ## What I did not build, and why
@@ -91,6 +108,13 @@ instead of taking my word for it, and the main results.*
 - **Dates.** `AS_OF_DATE` is pinned to 2026-10-01. Set it to 2026-12-20 and EV-004's correct answer changes.
 - **Two policy readings of mine:** a working day counts as 24 hours, and a vulnerable customer's decline has no reason code. Ask the
   policy owner.
+
+## Architecture trade-offs
+
+![Architecture trade-offs: for each choice, what it buys, what it costs, and the next step at scale](docs/diagrams/animated-svg-architecture-tradeoffs/renders/architecture-tradeoffs.gif)
+
+*Each shortcut I took to keep this small, what it gives, what it costs, and what I would change for heavy traffic. The
+details are in [design and scale](docs/DESIGN.md#scale).*
 
 ## Run it
 
