@@ -117,7 +117,8 @@ def test_index_page(api):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
 
 
-@pytest.mark.parametrize("path, script", [("/", None), ("/chat", "chat.js"), ("/traces", "traces.js"), ("/eval", "eval.js")])
+@pytest.mark.parametrize("path, script", [("/", None), ("/chat", "chat.js"), ("/traces", "traces.js"), ("/eval", "eval.js"),
+                                          ("/demo", "demo.js")])
 def test_console_pages_are_separate(api, path, script):
     client, _ = api()
     r = client.get(path)
@@ -127,11 +128,12 @@ def test_console_pages_are_separate(api, path, script):
     assert 'id="sidebar"' in r.text and "topnav" not in r.text  # one navigation on every page: the sidebar
     assert r.text.count('class="side-link" aria-current="page"') == 1  # exactly one sidebar link is current...
     assert f'<a href="{path}" class="side-link" aria-current="page">' in r.text  # ...and it is this page's
-    page_scripts = {s for s in ("chat.js", "traces.js", "eval.js") if f"/static/js/{s}" in r.text}
+    page_scripts = {s for s in ("chat.js", "traces.js", "eval.js", "demo.js") if f"/static/js/{s}" in r.text}
     assert page_scripts == ({script} if script else set())  # each page loads only its own section
 
 
-@pytest.mark.parametrize("asset", ["css/app.css", "js/tw-config.js", "js/core.js", "js/chat.js", "js/traces.js", "js/eval.js"])
+@pytest.mark.parametrize("asset", ["css/app.css", "js/tw-config.js", "js/core.js", "js/chat.js", "js/traces.js", "js/eval.js",
+                                   "js/demo.js"])
 def test_console_assets_served(api, asset):
     client, _ = api()
     r = client.get(f"/static/{asset}")
@@ -140,6 +142,21 @@ def test_console_assets_served(api, asset):
     again = client.get(f"/static/{asset}", headers={"If-None-Match": r.headers["etag"]})
     assert again.status_code == 304
 
+
+
+def test_demo_page_and_video(api):
+    """/demo/ works too (no redirect: behind the proxy it would point at http), and the video can be seeked."""
+    from app.config import DEMO_DIR
+    client, _ = api()
+    page = client.get("/demo/")
+    assert page.status_code == 200 and 'id="demo-video"' in page.text
+    for name in ("genome-demo.mp4", "genome-demo.webm", "genome-demo-thumb.jpg"):
+        assert f"/demo/media/{name}" in page.text
+    if not (DEMO_DIR / "genome-demo.mp4").exists():
+        pytest.skip("docs/demo/genome-demo.mp4 not present")
+    part = client.get("/demo/media/genome-demo.mp4", headers={"Range": "bytes=0-1023"})
+    assert part.status_code == 206 and len(part.content) == 1024 and part.headers["content-type"] == "video/mp4"
+    assert client.get("/demo/media/nope.mp4").status_code == 404
 
 def test_eval_endpoint_with_and_without_results(api, monkeypatch, tmp_path):
     client, _ = api()

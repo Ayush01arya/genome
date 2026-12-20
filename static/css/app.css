@@ -239,6 +239,17 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .steps strong { color: #000; font-weight: 600; }
 @media (max-width: 767px) { .steps { grid-template-columns: 1fr; } }
 
+/* ---------- demo video page: the player and its chapter list (the list reuses .steps) ---------- */
+.demo-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--navy); }
+.chapters { margin-top: 16px; }
+.chapters li { position: relative; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.chapters li:hover { border-color: var(--magenta); }
+.chapters li.is-current { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--magenta); }
+.chapters button { all: unset; cursor: pointer; }
+.chapters button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }  /* the whole card is the button */
+.chapters button:focus-visible::after { outline: 3px solid var(--lime); outline-offset: 2px; box-shadow: 0 0 0 2px var(--navy); }
+.chapters strong { font-family: "JetBrains Mono", ui-monospace, monospace; margin-right: 6px; }
+
 /* ---------- overview: one card per page ---------- */
 .explore-card { display: flex; flex-direction: column; height: 100%; padding: 28px; background: #fff; color: #000;
   border: 1px solid var(--edge); border-radius: var(--radius-card); box-shadow: var(--shadow-card);

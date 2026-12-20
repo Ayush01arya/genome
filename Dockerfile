@@ -9,6 +9,7 @@ COPY app app
 COPY data data
 COPY static static
 COPY eval/eval_results.json eval/eval_results.json
+COPY docs/demo docs/demo
 
 RUN useradd --uid 10001 --no-create-home genome && mkdir -p .cache traces && chown genome:genome .cache traces
 USER genome

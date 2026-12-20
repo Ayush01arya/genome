@@ -13,6 +13,7 @@ ACCOUNTS_PATH = DATA_DIR / "accounts.json"
 TRACE_DIR = ROOT / "traces"
 CACHE_DIR = ROOT / ".cache"
 STATIC_DIR = ROOT / "static"
+DEMO_DIR = ROOT / "docs" / "demo"  # the recorded walkthrough, played on the /demo page
 EVAL_DIR = ROOT / "eval"
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 

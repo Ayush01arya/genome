@@ -15,7 +15,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # n
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from .agent import PROMPT_VERSION, Agent  # noqa: E402
-from .config import ACCOUNTS_PATH, CACHE_DIR, CORPUS_DIR, EVAL_DIR, STATIC_DIR, TRACE_DIR, Settings, load_settings  # noqa: E402
+from .config import (ACCOUNTS_PATH, CACHE_DIR, CORPUS_DIR, DEMO_DIR, EVAL_DIR, STATIC_DIR, TRACE_DIR, Settings,  # noqa: E402
+                     load_settings)
 from .corpus import Corpus  # noqa: E402
 from .llm import LLMClient  # noqa: E402
 from .retrieval import HybridRetriever, build_embedder  # noqa: E402
@@ -62,7 +63,8 @@ async def unhandled(request: Request, exc: Exception):  # never leak stack trace
 
 
 # Console pages: one HTML file per page, sharing /static/css/app.css and /static/js/core.js.
-CONSOLE_PAGES = {"/": "index.html", "/chat": "chat.html", "/traces": "traces.html", "/eval": "eval.html"}
+CONSOLE_PAGES = {"/": "index.html", "/chat": "chat.html", "/traces": "traces.html", "/eval": "eval.html",
+                 "/demo": "demo.html", "/demo/": "demo.html"}  # both: a redirect behind the proxy would drop https
 
 
 # The console is edited in place (no build step, so no hashed file names): browsers must revalidate pages and assets
@@ -87,6 +89,8 @@ for _path, _file in CONSOLE_PAGES.items():
     app.add_api_route(_path, _console_page(_file), methods=["GET"], include_in_schema=False)
 
 app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
+# The demo video and its poster. Served with range requests, so the player can seek; missing files are a 404, not a crash.
+app.mount("/demo/media", StaticFiles(directory=DEMO_DIR, check_dir=False), name="demo-media")
 
 
 @app.get("/api/health")
